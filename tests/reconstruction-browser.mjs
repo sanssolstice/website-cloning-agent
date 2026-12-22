@@ -65,3 +65,7 @@ for(const [kind,input] of Object.entries(evidence)){
 const missing=await verifyStandalone(renderStandalone({url:"https://unseen.example/empty",title:"Empty"}));
 assert.equal(missing.status,"local-checks-failed");
 console.log("PASS: per-job independent browser checks for all four families; empty evidence cannot pass");
+const routeReport=await verifyStandalone(renderStandalone({url:"https://unseen.example/",title:"Reference",headings:["Introduction"],routes:[{status:"observed",label:"About",title:"About this site",headings:["Background"]},{status:"unavailable",label:"Docs",path:"/docs"}]}));
+assert.equal(routeReport.status,"local-checks-passed",JSON.stringify(routeReport));
+assert(routeReport.checks.some(c=>c.name==="Observed page navigation"&&c.passed));
+console.log("PASS: offline observed-route navigation and return");

@@ -25,7 +25,7 @@ Do not expose this experimental service directly to the internet. It has process
 | Workspace | Task create/edit/delete, status changes, search, saved items | Source team accounts, remote persistence |
 | Content | Captured heading navigation/search, bookmarks | Unobserved article pages, arbitrary source code |
 
-The planner uses visible public HTML labels, inline styling and basic DOM geometry. Source JavaScript, external resources, authenticated routes, private APIs and unlicensed assets are not loaded. The export uses controlled renderers with neutral demo branding and local/sample data. Fidelity is approximate, not pixel-perfect; dynamic sites and unknown feature families may have very little usable evidence. A source signal is not proof that an interaction works or is exactly reproduced.
+The planner uses visible public HTML labels, inline styling and basic DOM geometry. It can observe up to two eligible same-origin informational/catalog links and creates offline heading-based route outlines. Query-bearing links, action/account paths, external links and unsafe route redirects are excluded. Source JavaScript, external resources, authenticated routes, private APIs and unlicensed assets are not loaded. The export uses controlled renderers with neutral demo branding and local/sample data. Fidelity is approximate, not pixel-perfect; dynamic sites and unknown feature families may have very little usable evidence. A source signal is not proof that an interaction works or is exactly reproduced.
 
 ## Optional model (bring your own endpoint)
 

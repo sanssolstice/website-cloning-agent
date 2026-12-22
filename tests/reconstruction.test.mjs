@@ -61,3 +61,16 @@ test("mock HTTP model influences runtime through validated decision; no provider
     for(const bad of ["error","oversize","invalid","redirect"]){mode=bad;p=await planReconstruction(modelInput,{env});assert.equal(p.planning.mode,"fallback");assert.equal(p.profile,"music");assert(!JSON.stringify(p).includes("test-key"));}
   }finally{await new Promise(r=>{server.closeAllConnections();server.close(r);});}
 });
+
+import {safeRoute,routeCandidates,discoverRoutes} from "../lib/reconstruction/capture.mjs";
+test("route discovery limits links, rejects origin, actions, query, escaped paths",async()=>{
+ const root="https://example.com/";
+ for(const raw of ["https://evil.example/about","/about?session=secret","/docs#fragment","/catalog/delete/1","/catalog/%2e%2e/private","/login","/api/docs","/catalog/private%2Fdata","http://example.com/about","/docs/reset-password","/catalog/checkout"])assert.equal(safeRoute(raw,root),null,raw);
+ assert.equal(safeRoute("/about",root),"https://example.com/about");
+ const e={url:root,links:[{href:root+"about",label:"About",eligible:true,navigation:true},{href:root+"docs",label:"Docs",eligible:true},{href:root+"blog",label:"Blog",eligible:true},{href:root+"pricing",label:"Pricing",eligible:false}]};
+ assert.deepEqual(routeCandidates(e).map(x=>x.label),["About","Docs"]);
+ const result=await discoverRoutes(e,async url=>{if(url.endsWith("/docs"))throw Error("timeout");return {url,title:"About Demo",headings:["Intro"]};});
+ assert.deepEqual(result.map(x=>x.status),["observed","unavailable"]);
+ const s=inferSpec({...e,title:"Demo",routes:result});assert.equal(s.routes.length,1);assert.equal(s.routes[0].title,"About Demo");
+ assert.equal((await discoverRoutes(e,async()=>({url:"https://evil.example/about",title:"evil",headings:[]})))[0].status,"unavailable");
+});

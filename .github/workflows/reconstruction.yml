@@ -36,8 +36,10 @@ jobs:
         env:
           RECON_SMOKE_URL: https://books.toscrape.com/
           RECON_SMOKE_PROFILE: commerce
+          RECON_REQUIRE_ROUTES: "1"
       - name: Public URL smoke (quote sandbox)
         run: npm run test:reconstruction:api
         env:
           RECON_SMOKE_URL: https://quotes.toscrape.com/
           RECON_SMOKE_PROFILE: content
+          RECON_REQUIRE_ROUTES: "1"
