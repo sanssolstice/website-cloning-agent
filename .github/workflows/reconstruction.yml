@@ -1,0 +1,41 @@
+name: Reconstruction checks
+on:
+  push:
+    branches:
+      - upgrade/functional-reconstruction
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: reconstruction-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    # Standard runner in a public repository; no paid provider or stored credentials.
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      RECON_MODEL_ENABLED: "0"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:reconstruction
+      - run: npm run build
+      - run: npm run test:reconstruction:browser
+      - run: npm run test:reconstruction:api
+      - name: Public URL smoke (IANA example)
+        run: npm run test:reconstruction:api
+        env:
+          RECON_SMOKE_URL: https://example.com
+      - name: Public URL smoke (IANA reference)
+        run: npm run test:reconstruction:api
+        env:
+          RECON_SMOKE_URL: https://www.iana.org/domains/reserved

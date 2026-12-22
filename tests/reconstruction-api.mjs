@@ -36,7 +36,8 @@ try {
    await Promise.race([page.locator("p[role=alert]").waitFor({timeout:60000}),download.waitFor({timeout:60000})]);
    if(await page.locator("p[role=alert]").isVisible())throw Error("Public URL smoke failed: "+await page.locator("p[role=alert]").textContent());
    assert.equal(await page.locator("iframe").count(),1);
-   console.log("PASS: public URL returned preview; functional/visual fidelity requires separate verification");
+   assert(await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).isVisible());
+   console.log("PASS: public URL returned preview with passing local browser checks; source parity requires separate verification");
   }
  }finally{await browser.close();}
 }finally{

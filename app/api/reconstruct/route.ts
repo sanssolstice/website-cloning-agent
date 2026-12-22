@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { capturePublicWebsite } from "../../../lib/reconstruction/capture.mjs";
 import { renderStandalone } from "../../../lib/reconstruction/runtime.mjs";
+import { verifyStandalone } from "../../../lib/reconstruction/verify.mjs";
 import { planReconstruction } from "../../../lib/reconstruction/model.mjs";
 
 export const runtime = "nodejs";
@@ -49,7 +50,8 @@ export async function POST(request: Request) {
     const evidence=await capturePublicWebsite(url);
     const plan=await planReconstruction(evidence);
     const result=renderStandalone(evidence, plan);
-    return NextResponse.json({ ...result, evidence, status:"prototype", validation:"not-browser-verified" });
+    const validation=await verifyStandalone(result);
+    return NextResponse.json({ ...result, evidence, status:"prototype", validation });
   } catch(error) {
     return NextResponse.json({error:error instanceof Error ? error.message : "Reconstruction failed."},{status:400});
   }finally{active--;}

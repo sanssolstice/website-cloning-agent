@@ -56,3 +56,12 @@ try{
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 }finally{await capturedBrowser.close();}
 console.log("PASS: raw HTML capture -> structured evidence -> deterministic plan -> interactive export, with no outbound requests");
+
+const {verifyStandalone}=await import("../lib/reconstruction/verify.mjs");
+for(const [kind,input] of Object.entries(evidence)){
+ const report=await verifyStandalone(renderStandalone({url:"https://unseen.example/"+kind,...input}));
+ assert.equal(report.status,"local-checks-passed",JSON.stringify(report));
+}
+const missing=await verifyStandalone(renderStandalone({url:"https://unseen.example/empty",title:"Empty"}));
+assert.equal(missing.status,"local-checks-failed");
+console.log("PASS: per-job independent browser checks for all four families; empty evidence cannot pass");

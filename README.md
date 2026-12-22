@@ -49,6 +49,8 @@ npm run build
 npm run test:reconstruction:api
 ```
 
-For a nonstandard Chromium install, set `RECON_CHROMIUM_PATH` for capture and `CHROMIUM_PATH` for browser tests. Unit/integration tests cover provider fallback, retired endpoints and URL protections; browser fixtures exercise local application state and playback, not arbitrary real sites. Set `RECON_SMOKE_URL=https://example.com` when running the API test to attempt a separate live public URL smoke test (network availability required). The API labels individual results `not-browser-verified` until per-job verification is implemented.
+For a nonstandard Chromium install, set `RECON_CHROMIUM_PATH` for capture and `CHROMIUM_PATH` for browser tests. Unit/integration tests cover provider fallback, retired endpoints and URL protections; browser fixtures exercise local application state and playback, not arbitrary real sites. Set `RECON_SMOKE_URL=https://example.com` when running the API test to attempt a separate live public URL smoke test (network availability required). Each API result includes bounded automated local browser checks, with explicit passed, failed, or incomplete status. These cover a core interaction, desktop/mobile width, runtime errors and outbound requests; they are not evidence of exact source-site feature parity or persistent storage in the sandbox.
 
 The unsafe original analyze/generate/modify endpoints are retired (HTTP 410) in this branch. Their code remains available in Git history. No claim is made that the current implementation can reconstruct every website or is release-ready. See [engineering contract](docs/functional-reconstruction.md).
+
+The upgrade-branch CI workflow runs clean-install, local regression and two intentionally bounded public URL smoke tests on a standard public-repository runner, with model inference disabled. CI must actually complete before its checks are reported as passed.
