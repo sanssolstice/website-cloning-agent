@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 interface Analysis {
   url: string;
@@ -302,6 +303,7 @@ export default function Home() {
           </p>
         </header>
 
+        <div className="mb-6 rounded-xl border border-emerald-600/50 p-4 text-emerald-300"><Link href="/reconstruct">Try experimental functional reconstruction →</Link></div>
         {/* URL INPUT */}
 
         <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-xl">

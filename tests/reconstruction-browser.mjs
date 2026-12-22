@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { renderStandalone } from "../lib/reconstruction/runtime.mjs";
+import { createServer } from "node:http";
+const evidence={
+ music:{title:"Music playlists"},commerce:{title:"Shop products"},workspace:{title:"Task boards"},content:{title:"Welcome",headings:["Alpha","Beta"]}
+};
+const server=createServer((req,res)=>{
+ const k=req.url.slice(1);if(!evidence[k])return res.writeHead(404).end();
+ res.writeHead(200,{"Content-Type":"text/html"}).end(renderStandalone({url:"https://example.com/"+k,...evidence[k]}).html);
+});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
+const origin="http://127.0.0.1:"+server.address().port;
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+const page=await browser.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message));
+try {
+ await page.goto(origin+"/music");
+ await page.getByLabel("New playlist").fill("Focus"); await page.getByRole("button",{name:"Create playlist"}).click();
+ await page.getByRole("button",{name:"Add to Focus"}).first().click();
+ await page.getByRole("button",{name:"Focus",exact:true}).click();
+ assert.equal(await page.locator("article").count(),1);
+ await page.getByRole("article").getByRole("button",{name:"Play",exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector("audio").currentTime>0,{},{timeout:10000});
+ await page.getByRole("button",{name:"Pause",exact:true}).click();
+ assert(await page.locator("audio").evaluate(x=>x.paused));
+ await page.reload(); await page.getByRole("button",{name:"Focus",exact:true}).click();assert.equal(await page.locator("article").count(),1);
+ await page.goto(origin+"/commerce");await page.getByRole("button",{name:"Add to cart"}).first().click();await page.getByRole("button",{name:"Cart (1)"}).click();assert(await page.getByText("Cart subtotal · $24").isVisible());await page.getByRole("button",{name:"Place demo order"}).click();assert(await page.getByText("Demo order 1 saved locally. No payment made.").isVisible());
+ await page.goto(origin+"/workspace");await page.getByLabel("New task").fill("Ship v2");await page.getByRole("button",{name:"Add task"}).click();await page.getByLabel("Task status: Ship v2").selectOption("Done");await page.reload();assert.equal(await page.getByLabel("Task status: Ship v2").inputValue(),"Done");
+ await page.goto(origin+"/content");await page.getByLabel("Search").fill("beta");assert.equal(await page.locator("article").count(),1);assert(await page.getByRole("heading",{name:"Beta"}).isVisible());
+ await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
+ console.log("PASS: music playback, playlist persistence, cart and demo order, task persistence, content search, mobile width, no page errors");
+}finally{await browser.close();await new Promise(r=>server.close(r));}

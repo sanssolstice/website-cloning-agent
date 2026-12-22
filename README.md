@@ -1272,3 +1272,21 @@ Built as a **Founding AI Engineer internship assignment**.
 
 **Stack:** Next.js · React · TypeScript · Playwright · Gemini · Zod
 ```
+
+## Experimental functional reconstruction (upgrade branch)
+Open the `/reconstruct` dashboard from the main page. It reads a bounded public
+HTML response, classifies observed signals, and generates a downloadable,
+independent HTML prototype. It works without an AI key. The first four families
+are music, commerce, workspace, and content. Source scripts, live accounts,
+protected media, actual checkout, and copied private services are not included.
+The preview is sandboxed; download for local persistence. This is intentionally
+a local development demo, not a public multi-tenant service.
+
+```sh
+npm run test:reconstruction
+npx playwright install chromium
+npm run test:reconstruction:browser
+```
+Set `RECON_CHROMIUM_PATH` for capture and `CHROMIUM_PATH` for browser tests if
+using an alternate installed Chromium binary. See
+[the v2 engineering contract](docs/functional-reconstruction.md).

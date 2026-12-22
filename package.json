@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:reconstruction": "node --test tests/reconstruction.test.mjs",
+    "test:reconstruction:browser": "node tests/reconstruction-browser.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.24.0",
