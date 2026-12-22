@@ -30,3 +30,29 @@ try {
  await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
  console.log("PASS: music playback, playlist persistence, cart and demo order, task persistence, content search, mobile width, no page errors");
 }finally{await browser.close();await new Promise(r=>server.close(r));}
+// Exercise actual capture -> plan -> export on independent static fixtures, not just prebuilt evidence.
+const {observeHtml}=await import("../lib/reconstruction/capture.mjs");
+const {planReconstruction}=await import("../lib/reconstruction/model.mjs");
+if(process.env.CHROMIUM_PATH&&!process.env.RECON_CHROMIUM_PATH)process.env.RECON_CHROMIUM_PATH=process.env.CHROMIUM_PATH;
+const source='<html><head><title>Independent reading catalog</title></head><body style="color:rgb(25,25,25);background:#eef1f4"><main style="display:grid"><h1>Field notes</h1><section><h2>Bird watching</h2><button style="background:#face01">Save</button></section><section style="display:none"><h2>Hidden task boards</h2></section><script>document.title="INJECTED";</script></main></body></html>';
+const captured=await observeHtml(source,"https://reading.example/notes");
+assert.equal(captured.title,"Independent reading catalog");
+assert.deepEqual(captured.headings,["Field notes","Bird watching"]);
+assert.equal(captured.colors.accent,"rgb(250, 206, 1)");
+assert(captured.layout.grid);
+assert(captured.landmarks.some(x=>x.tag==="main"));
+const plan=await planReconstruction(captured,{env:{}});
+const standalone=renderStandalone(captured,plan);
+assert.equal(standalone.spec.profile,"content");
+const capturedBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const page=await capturedBrowser.newPage({viewport:{width:390,height:844}});
+ const outbound=[];page.on("request",r=>outbound.push(r.url()));
+ await page.setContent(standalone.html);
+ await page.getByLabel("Search").fill("bird");
+ assert(await page.getByRole("heading",{name:"Bird watching"}).isVisible());
+ assert.equal(await page.locator(".card").count(),1);
+ assert.equal(outbound.length,0);
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+}finally{await capturedBrowser.close();}
+console.log("PASS: raw HTML capture -> structured evidence -> deterministic plan -> interactive export, with no outbound requests");

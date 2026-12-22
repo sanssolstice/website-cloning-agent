@@ -15,3 +15,11 @@ Pipeline: bounded public discovery -> normalized evidence (routes, UI, interacti
 
 Current checkpoint: initial four-family independent runtime, static public HTML capture, `/reconstruct` UI and download, unit tests and fixture browser tests. The runtime is template-based, not a pixel-perfect clone. Dynamic discovery, custom model integration and per-job visual/interaction verification are pending.
 
+
+### Second implementation checkpoint
+
+- Optional server-only Chat Completions planner sends bounded interface labels, validates allowlisted renderer/layout and evidence indices, and falls back visibly on timeout, error, malformed output or unsupported classification. Model may not generate executable code. No live paid model called.
+- Static observation now records visible landmarks, geometry, inline layout and accent color. External stylesheet fidelity, route discovery and dynamic interaction observation remain pending.
+- Only the functional path is exposed on the upgrade branch: original analyze, generate and modify endpoints return 410 to avoid arbitrary network access, model-generated shell execution and arbitrary file writes. Root redirects to /reconstruct. Process-local request/size/concurrency guards are not production authentication or isolation.
+
+Verification on this checkpoint: eight node tests (including local mock HTTP model, unsupported plan/redirect/oversized provider response and deterministic fallback); Chromium interactions for all four runtime families; independent raw static HTML capture → plan → generated export, no outbound export requests; production app build; production dashboard/API smoke covering root redirect, retired routes, private URL rejection, cross-origin rejection, malformed/oversized request and UI error handling. The separate live smoke against example.com failed with DNS EAI_AGAIN in the execution environment; live source URL success and real-site fidelity are still unverified.
