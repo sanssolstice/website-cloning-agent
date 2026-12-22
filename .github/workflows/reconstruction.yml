@@ -31,11 +31,13 @@ jobs:
       - run: npm run build
       - run: npm run test:reconstruction:browser
       - run: npm run test:reconstruction:api
-      - name: Public URL smoke (IANA example)
+      - name: Public URL smoke (fictional bookstore)
         run: npm run test:reconstruction:api
         env:
-          RECON_SMOKE_URL: https://example.com
-      - name: Public URL smoke (IANA reference)
+          RECON_SMOKE_URL: https://books.toscrape.com/
+          RECON_SMOKE_PROFILE: commerce
+      - name: Public URL smoke (quote sandbox)
         run: npm run test:reconstruction:api
         env:
-          RECON_SMOKE_URL: https://www.iana.org/domains/reserved
+          RECON_SMOKE_URL: https://quotes.toscrape.com/
+          RECON_SMOKE_PROFILE: content

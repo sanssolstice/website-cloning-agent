@@ -36,7 +36,10 @@ try {
    await Promise.race([page.locator("p[role=alert]").waitFor({timeout:60000}),download.waitFor({timeout:60000})]);
    if(await page.locator("p[role=alert]").isVisible())throw Error("Public URL smoke failed: "+await page.locator("p[role=alert]").textContent());
    assert.equal(await page.locator("iframe").count(),1);
-   assert(await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).isVisible());
+   const verification=page.getByRole("heading",{name:/Local verification:/});
+   const detail=await verification.locator("..").innerText();
+   assert(await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).isVisible(),detail);
+   if(process.env.RECON_SMOKE_PROFILE)assert(await page.getByRole("heading",{name:new RegExp(" · "+process.env.RECON_SMOKE_PROFILE+" prototype$")}).isVisible(),"Incorrect profile for smoke site");
    console.log("PASS: public URL returned preview with passing local browser checks; source parity requires separate verification");
   }
  }finally{await browser.close();}
