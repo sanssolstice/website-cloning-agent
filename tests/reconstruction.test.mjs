@@ -104,3 +104,7 @@ test("schema metadata uses type counts only, not arbitrary source payloads",()=>
  const spec=inferSpec({url:"https://example.com",title:"Portal",metadata:summarizeMetadata(['{"@type":"FAQPage"}']),coverage,headings:[]});
  assert(spec.extensions.faq);assert(spec.content.metadataOnly);assert.equal(spec.content.headings[0],"Demo FAQ 1");
 });
+test("analytics signals select local dashboard, not source account services",()=>{
+ const spec=inferSpec({url:"https://example.com",title:"Metrics dashboard",headings:["Analytics overview","Charts","Monthly reports"],controls:["Date range"]});
+ assert.equal(spec.profile,"analytics");assert(spec.capabilities.some(x=>x.id==="range"));assert.equal(spec.capabilities.find(x=>x.id==="external").implementation,"unavailable");
+});

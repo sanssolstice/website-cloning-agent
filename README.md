@@ -20,9 +20,10 @@ Do not expose this experimental service directly to the internet. It has process
 
 | Family | Independent local interactions | Not provided |
 | --- | --- | --- |
-| Music | Original synthetic audio, playback/seek, track search, playlists, favorites | Source songs/catalog/license, accounts, private APIs |
+| Music | Original synthetic audio, playback/seek, track search, playlist management, playlist-aware next/previous, shuffle/repeat, favorites | Source songs/catalog/license, accounts, private APIs |
 | Commerce | Sample catalog, filtering, cart, quantity, simulated demo order | Real checkout, payment, inventory |
 | Workspace | Task create/edit/delete, status changes, search, saved items | Source team accounts, remote persistence |
+| Analytics | Synthetic metric totals, date range calculations, search, local chart | Actual account metrics, live analytics APIs |
 | Content | Captured heading navigation/search, bookmarks | Unobserved article pages, arbitrary source code |
 
 The planner uses visible public HTML labels, inline styling and basic DOM geometry. It can observe up to two eligible same-origin informational/catalog links and creates offline heading-based route outlines. Query-bearing links, action/account paths, external links and unsafe route redirects are excluded. Source JavaScript, arbitrary external resources, authenticated routes, private APIs and unlicensed assets are not loaded. Up to two bounded same-origin CSS files may be observed for the main page: no copied stylesheet or CSS dependencies are exported, only validated typography, spacing, radius, navigation and responsive tokens. The export uses controlled renderers with neutral demo branding and local/sample data. Fidelity is approximate, not pixel-perfect; dynamic sites and unknown feature families may have very little usable evidence. Bounded public JSON-LD type counts help plan local features for possible client-rendered shells (no raw hydration stores, source JS or private values). The app labels limited source coverage separately from local browser checks, and may compose expandable local demo-help and collection sorting from observed FAQ, sort or list evidence. A source signal is not proof that an interaction works or is exactly reproduced.
@@ -54,3 +55,5 @@ For a nonstandard Chromium install, set `RECON_CHROMIUM_PATH` for capture and `C
 The unsafe original analyze/generate/modify endpoints are retired (HTTP 410) in this branch. Their code remains available in Git history. No claim is made that the current implementation can reconstruct every website or is release-ready. See [engineering contract](docs/functional-reconstruction.md).
 
 The upgrade-branch CI workflow runs clean-install, local regression and two intentionally bounded public URL smoke tests on designated scraping sandboxes (books and quotes) on a standard public-repository runner, with model inference disabled. CI must actually complete before its checks are reported as passed.
+
+Standalone-file verification opens exported HTML in an offline Chromium context and checks real state changes and reload persistence. File storage depends on the browser; the local storage namespace distinguishes renderer families to prevent stale cross-family state.

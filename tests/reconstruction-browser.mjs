@@ -21,9 +21,13 @@ try {
  assert.equal(await page.locator("article").count(),1);
  await page.getByRole("article").getByRole("button",{name:"Play",exact:true}).click();
  await page.waitForFunction(()=>document.querySelector("audio").currentTime>0,{},{timeout:10000});
+ await page.getByRole("button",{name:"Next",exact:true}).click();assert.equal(await page.locator("#playing").textContent(),"Late night");await page.waitForFunction(()=>!document.querySelector("audio").paused);
+ await page.getByRole("button",{name:"Repeat",exact:true}).click();assert(await page.locator("audio").evaluate(x=>x.loop));
  await page.getByRole("button",{name:"Pause",exact:true}).click();
+ await page.getByLabel("Playlist name").fill("Deep Focus");await page.getByRole("button",{name:"Rename playlist"}).click();
+ assert(await page.getByRole("button",{name:"Deep Focus",exact:true}).isVisible());
  assert(await page.locator("audio").evaluate(x=>x.paused));
- await page.reload(); await page.getByRole("button",{name:"Focus",exact:true}).click();assert.equal(await page.locator("article").count(),1);
+ await page.reload(); await page.getByRole("button",{name:"Deep Focus",exact:true}).click();assert.equal(await page.locator("article").count(),1);
  await page.goto(origin+"/commerce");await page.getByRole("button",{name:"Add to cart"}).first().click();await page.getByRole("button",{name:"Cart (1)"}).click();assert(await page.getByText("Cart subtotal · $24").isVisible());await page.getByRole("button",{name:"Place demo order"}).click();assert(await page.getByText("Demo order 1 saved locally. No payment made.").isVisible());
  await page.goto(origin+"/workspace");await page.getByLabel("New task").fill("Ship v2");await page.getByRole("button",{name:"Add task"}).click();await page.getByLabel("Task status: Ship v2").selectOption("Done");await page.reload();assert.equal(await page.getByLabel("Task status: Ship v2").inputValue(),"Done");
  await page.goto(origin+"/content");await page.getByLabel("Search").fill("beta");assert.equal(await page.locator("article").count(),1);assert(await page.getByRole("heading",{name:"Beta"}).isVisible());
@@ -100,3 +104,23 @@ const sortResult=await verifyStandalone(renderStandalone({url:"https://unseen.ex
 assert.equal(sortResult.status,"local-checks-passed",JSON.stringify(sortResult));
 assert(sortResult.checks.some(x=>x.name==="Local collection sorting"&&x.passed));
 console.log("PASS: evidence-driven local sorting composed across renderer families");
+const dashboard=renderStandalone({url:"https://unseen.example/insights",title:"Metrics dashboard",headings:["Monthly metrics","Analytics summary"],controls:["Date range","Search"]});
+const dashboardReport=await verifyStandalone(dashboard);
+assert.equal(dashboardReport.status,"local-checks-passed",JSON.stringify(dashboardReport));
+assert(dashboardReport.checks.some(x=>x.name==="Metric date-range calculation"&&x.passed));
+console.log("PASS: synthetic analytics dashboard with calculated date ranges, chart and metric search");
+
+const {mkdtemp,writeFile,rm}=await import("node:fs/promises");
+const {tmpdir}=await import("node:os");const {join}=await import("node:path");const {pathToFileURL}=await import("node:url");
+const standaloneDir=await mkdtemp(join(tmpdir(),"recon-file-test-"));
+const standaloneFile=join(standaloneDir,"workspace.html");
+await writeFile(standaloneFile,renderStandalone({url:"https://unseen.example/tasks",title:"Project task board",headings:["Tasks","Workspace"]}).html);
+const offlineBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const ctx=await offlineBrowser.newContext({offline:true});
+ const p=await ctx.newPage();await p.goto(pathToFileURL(standaloneFile).href);
+ await p.getByLabel("New task").fill("Persist offline task");await p.getByRole("button",{name:"Add task"}).click();
+ await p.getByLabel("Task status: Persist offline task").selectOption("Done");await p.reload();
+ assert.equal(await p.getByLabel("Task status: Persist offline task").inputValue(),"Done");
+}finally{await offlineBrowser.close();await rm(standaloneDir,{recursive:true,force:true});}
+console.log("PASS: standalone file works without network and persists user-created task after reload");

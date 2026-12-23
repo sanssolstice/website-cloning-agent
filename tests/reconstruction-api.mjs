@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
 import { createServer } from "node:net";
+import {mkdtemp,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {pathToFileURL} from "node:url";
 const probe=createServer();
 await new Promise(r=>probe.listen(0,"127.0.0.1",r));
 const port=probe.address().port;await new Promise(r=>probe.close(r));
@@ -45,7 +49,22 @@ try {
    if(process.env.RECON_REQUIRE_STYLES==="1")assert(await page.getByText(/Visual adaptation:.*[12] linked source stylesheet/).isVisible(),"No stylesheet observed");
    if(process.env.RECON_REQUIRE_ROUTES==="1"){assert(await page.getByText("Observed page navigation",{exact:false}).isVisible(),"No observed-route verification");assert(await page.getByText("Return from observed page",{exact:false}).isVisible());}
    if(process.env.RECON_SMOKE_PROFILE)assert(await page.getByRole("heading",{name:new RegExp(" · "+process.env.RECON_SMOKE_PROFILE+" prototype$")}).isVisible(),"Incorrect profile for smoke site");
-   console.log("PASS: public URL returned preview with passing local browser checks; source parity requires separate verification");
+   if(process.env.RECON_EXPECT_SHELL!=="1"){
+    const temp=await mkdtemp(join(tmpdir(),"reconstruction-export-"));
+    const context=await browser.newContext({offline:true});
+    try{
+     const transferred=page.waitForEvent("download");await download.click();
+     const file=join(temp,"standalone.html");await (await transferred).saveAs(file);
+     const local=await context.newPage();await local.goto(pathToFileURL(file).href);
+     await local.getByRole("button",{name:"Save",exact:true}).first().click();
+     await local.getByRole("button",{name:"Saved",exact:true}).click();
+     assert.equal(await local.locator("article").count(),1);
+     await local.reload();await local.getByRole("button",{name:"Saved",exact:true}).click();
+     assert.equal(await local.locator("article").count(),1);
+     console.log("PASS: downloaded HTML runs offline and saved items persist across reload");
+    }finally{await context.close();await rm(temp,{recursive:true,force:true});}
+   }
+   console.log("PASS: public URL returned preview; source parity requires separate verification");
   }
  }finally{await browser.close();}
 }finally{
