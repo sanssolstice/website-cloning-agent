@@ -74,3 +74,20 @@ test("route discovery limits links, rejects origin, actions, query, escaped path
  const s=inferSpec({...e,title:"Demo",routes:result});assert.equal(s.routes.length,1);assert.equal(s.routes[0].title,"About Demo");
  assert.equal((await discoverRoutes(e,async()=>({url:"https://evil.example/about",title:"evil",headings:[]})))[0].status,"unavailable");
 });
+
+import {safeStylesheet} from "../lib/reconstruction/capture.mjs";
+import {visualTokens} from "../lib/reconstruction/spec.mjs";
+test("visual adaptation accepts only bounded numeric / enum tokens and safe same-origin CSS",()=>{
+ const root="https://example.com/catalog";
+ for(const s of ["https://evil.example/a.css","/a.css?secret=1","/admin/a.css","/a.css#f","/a.js","/a%2fhidden.css","http://example.com/a.css"])assert.equal(safeStylesheet(s,root),null);
+ assert.equal(safeStylesheet("/assets/site.css",root),"https://example.com/assets/site.css");
+ const v=visualTokens({visual:{fontFamily:"Georgia;evil()",bodySize:999,headingSize:-2,radius:999,navMode:"top"},mobile:{headingSize:0}});
+ assert.equal(v.font,"serif");assert.equal(v.bodySize,19);assert.equal(v.headingSize,27);assert.equal(v.radius,24);assert.equal(v.mobileHeading,24);
+ const result=renderStandalone({url:root,title:"Sample",visual:{fontFamily:"evil-css();",navMode:"top",bodySize:17,headingSize:45}});
+ assert(!result.html.includes("evil-css"));assert.equal(result.spec.visual.navMode,"top");assert(result.html.includes("--body-size:17px"));
+});
+
+test("low-contrast source text and accent receive readable local colors",()=>{
+ const s=inferSpec({url:"https://example.com",title:"Demo",colors:{background:"#fff",text:"#fff",accent:"#000"}});
+ assert.equal(s.theme.text,"#141414");assert.equal(s.theme.accentText,"#ffffff");
+});

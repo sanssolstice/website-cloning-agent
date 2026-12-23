@@ -39,6 +39,7 @@ try {
    const verification=page.getByRole("heading",{name:/Local verification:/});
    const detail=await verification.locator("..").innerText();
    assert(await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).isVisible(),detail);
+   if(process.env.RECON_REQUIRE_STYLES==="1")assert(await page.getByText(/Visual adaptation:.*[12] linked source stylesheet/).isVisible(),"No stylesheet observed");
    if(process.env.RECON_REQUIRE_ROUTES==="1"){assert(await page.getByText("Observed page navigation",{exact:false}).isVisible(),"No observed-route verification");assert(await page.getByText("Return from observed page",{exact:false}).isVisible());}
    if(process.env.RECON_SMOKE_PROFILE)assert(await page.getByRole("heading",{name:new RegExp(" · "+process.env.RECON_SMOKE_PROFILE+" prototype$")}).isVisible(),"Incorrect profile for smoke site");
    console.log("PASS: public URL returned preview with passing local browser checks; source parity requires separate verification");

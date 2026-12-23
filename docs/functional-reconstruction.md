@@ -31,3 +31,6 @@ Independent CI run 51101811680 passed clean install, standard Playwright install
 
 ### Bounded multi-page route observation
 At most two distinct same-origin informational/catalog paths are selected, prioritizing navigation links. Query/fragment-bearing, encoded, action/account and cross-origin paths or redirects are excluded. Additional pages use DNS-pinned HTML reads with one redirect and script-disabled browser observation; errors are recorded as unavailable. Observed pages become local outline navigation and receive a browser navigation/return check. This is not arbitrary crawling or full multi-page functional parity.
+
+### Responsive visual observation
+Capture observes up to two eligible same-origin public CSS files (256 KiB each, MIME checked, redirects revalidated and DOM scripts disabled). The browser blocks all resource requests. It measures bounded font, heading, spacing, radius, navigation position and viewport characteristics. Only numeric/enum tokens are rendered in the independent output; no raw stylesheet, font files or proprietary assets are exported. CSS dependencies and arbitrary external styles are unavailable; source color and geometry are still approximations. Tests include mock stylesheet capture, desktop/mobile computed style assertions and unsafe CSS-path rejection.

@@ -69,3 +69,22 @@ const routeReport=await verifyStandalone(renderStandalone({url:"https://unseen.e
 assert.equal(routeReport.status,"local-checks-passed",JSON.stringify(routeReport));
 assert(routeReport.checks.some(c=>c.name==="Observed page navigation"&&c.passed));
 console.log("PASS: offline observed-route navigation and return");
+const redesigned=await observeHtml('<html><head><link rel="stylesheet" href="/assets/design.css"><link rel="stylesheet" href="https://evil.example/hidden.css"></head><body><header>Navigation</header><main><h1>Design reference</h1><article>Content</article></main></body></html>',"https://reference.example/",async url=>{
+ assert.equal(url,"https://reference.example/assets/design.css");
+ return 'body{font:17px Georgia,serif;background:#f7e8cf;color:#202020}header{height:60px}main{padding:24px}h1{font-size:48px;font-weight:600}article{border-radius:6px}@media(max-width:600px){h1{font-size:28px}}';
+});
+assert.equal(redesigned.stylesheets.observed,1);
+assert.equal(redesigned.visual.bodySize,17);assert.equal(redesigned.visual.headingSize,48);assert.equal(redesigned.mobile.headingSize,28);
+const visualExport=renderStandalone(redesigned);
+assert.equal(visualExport.spec.visual.font,"serif");assert.equal(visualExport.spec.visual.navMode,"top");assert.equal(visualExport.spec.visual.radius,6);
+const visualBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const p=await visualBrowser.newPage({viewport:{width:1280,height:900}});
+ await p.setContent(visualExport.html);
+ assert.equal(await p.locator("header h1").evaluate(e=>getComputedStyle(e).fontSize),"48px");
+ assert.equal(await p.locator("body").evaluate(e=>getComputedStyle(e).fontSize),"17px");
+ await p.setViewportSize({width:390,height:844});
+ assert.equal(await p.locator("header h1").evaluate(e=>getComputedStyle(e).fontSize),"28px");
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+}finally{await visualBrowser.close();}
+console.log("PASS: bounded external stylesheet observation, responsive source design tokens and offline rendering");
