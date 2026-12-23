@@ -117,3 +117,10 @@ test("semantic collection records enable independent composable navigation",()=>
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
 });
+
+import {captureRenderedSnapshot,MAX_SNAPSHOT_BYTES} from "../lib/reconstruction/capture.mjs";
+test("rendered snapshots reject private source URLs, empty bodies and oversize markup before browser startup",async()=>{
+ for(const [url,html] of [["http://127.0.0.1/","<h1>Private</h1>"],["file:///tmp/a.html","<h1>File</h1>"],["https://example.com"," "],["https://example.com","é".repeat(MAX_SNAPSHOT_BYTES/2+1)]]){
+   await assert.rejects(captureRenderedSnapshot(url,html));
+ }
+});

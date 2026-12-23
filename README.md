@@ -57,3 +57,9 @@ The unsafe original analyze/generate/modify endpoints are retired (HTTP 410) in 
 The upgrade-branch CI workflow runs clean-install, local regression and two intentionally bounded public URL smoke tests on designated scraping sandboxes (books and quotes) on a standard public-repository runner, with model inference disabled. CI must actually complete before its checks are reported as passed.
 
 Standalone-file verification opens exported HTML in an offline Chromium context and checks real state changes and reload persistence. File storage depends on the browser; the local storage namespace distinguishes renderer families to prevent stale cross-family state.
+
+### Optional rendered snapshot (for authorized JavaScript-heavy pages)
+
+The default URL-only mode does not run source JavaScript. If the visible interface is populated by JavaScript, you can use your **own or permissioned public page** in a normal browser, open developer tools, select the rendered `html` element in the Elements inspector, use Copy outerHTML, and save that text in a UTF-8 `.html` file (max 512 KiB). Review the markup first and remove sensitive data, secrets and account details. Do not use authenticated or private pages. Open the local reconstruction dashboard, enter the public URL, expand the optional snapshot section, select the file, confirm permission, and reconstruct.
+
+Snapshot mode does not fetch the provided URL, external styles, assets or routes. It observes the snapshot with source scripting disabled and uses only the deterministic planner even if you configured a model. The raw markup is not exported. The coverage is labelled user-provided, not an independently verified live capture. The snapshot captures visible DOM structure, not source interactions, in-memory application state, protected content or the backend. Use URL-only mode when the initial HTML is sufficient.

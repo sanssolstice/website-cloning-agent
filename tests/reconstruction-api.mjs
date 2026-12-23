@@ -24,6 +24,19 @@ try {
  for(const [body,extra,status] of [[{url:"http://127.0.0.1"}, {},400],[{url:"https://example.com",modelEndpoint:"http://localhost"}, {},400],[{url:"https://example.com"},{Origin:"https://foreign.example"},403],[{url:"x".repeat(9000)}, {},400]]){
   const res=await fetch(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json",...extra},body:JSON.stringify(body)});assert.equal(res.status,status);
  }
+ // The snapshot path has an explicit opt-in, bounded body and no source fetch.
+ const snapshotURL="https://does-not-exist.invalid/library";
+ const snapHTML='<title>Rendered library</title><main><h1>Public library</h1><article><h2>Alpha</h2></article><article><h2>Beta</h2></article></main><script>document.title="INJECTED";</script><img src="https://does-not-exist.invalid/pixel" alt="Demo">';
+ const postSnapshot=(body)=>fetch(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json","X-Recon-Input":"snapshot"},body:JSON.stringify(body)});
+ for(const bad of [{url:snapshotURL,snapshot:snapHTML},{url:snapshotURL,snapshot:"",permissionConfirmed:true},{url:snapshotURL,snapshot:"x".repeat(512*1024+1),permissionConfirmed:true},{url:snapshotURL,snapshot:snapHTML,permissionConfirmed:true,modelEndpoint:"http://localhost"}]){
+   const response=await postSnapshot(bad);assert.equal(response.status,400);
+ }
+ const response=await postSnapshot({url:snapshotURL,snapshot:snapHTML,permissionConfirmed:true});
+ assert.equal(response.status,200);const snapshotResult=await response.json();
+ assert.equal(snapshotResult.evidence.captureMode,"provided-rendered-snapshot");assert.equal(snapshotResult.spec.coverage.mode,"provided-rendered-snapshot");
+ assert.equal(snapshotResult.spec.planning.mode,"deterministic");assert.equal(snapshotResult.evidence.title,"Rendered library");assert(!snapshotResult.html.includes("INJECTED"));
+ assert.equal(snapshotResult.validation.status,"local-checks-passed");assert.equal(snapshotResult.evidence.routes.length,0);
+ console.log("PASS: permissioned snapshot API, no live source dependency, deterministic planning, strict input limits");
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true});
  try{
   const page=await browser.newPage();
@@ -32,6 +45,16 @@ try {
   await page.getByRole("button",{name:"Reconstruct",exact:true}).click();
   await page.locator("p[role=alert]").waitFor();assert((await page.locator("p[role=alert]").textContent()).includes("Private"));
   console.log("PASS: production dashboard redirect, retired endpoints, private address, invalid JSON shape, oversized request, origin restriction, UI error");
+  await page.getByText("Optional: use rendered HTML for a JavaScript-heavy site",{exact:true}).click();
+  await page.getByLabel("Public website URL").fill(snapshotURL);
+  await page.getByLabel("Rendered HTML file (512 KiB max)").setInputFiles({name:"rendered.html",mimeType:"text/html",buffer:Buffer.from(snapHTML)});
+  await page.getByRole("checkbox",{name:"I have permission and confirm this is public, nonsensitive content."}).check();
+  await page.getByRole("button",{name:"Reconstruct",exact:true}).click();
+  await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).waitFor({timeout:60000});
+  assert(await page.getByText("Provided snapshot: no live source requests or model calls. Original interactions remain unverified.",{exact:true}).isVisible());
+  await page.getByRole("button",{name:"Use URL only instead"}).click();
+  assert.equal(await page.getByLabel("Rendered HTML file (512 KiB max)").inputValue(),"");
+  console.log("PASS: production dashboard snapshot upload, consent, result and reset");
   // Optional separate real-world smoke test; no model usage or automated arbitrary crawling.
   if(process.env.RECON_SMOKE_URL){
    await page.getByLabel("Public website URL").fill(process.env.RECON_SMOKE_URL);

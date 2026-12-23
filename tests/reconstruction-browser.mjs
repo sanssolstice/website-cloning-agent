@@ -152,3 +152,18 @@ try{
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 }finally{await refreshBrowser.close();await new Promise(r=>refreshServer.close(r));}
 console.log("PASS: saved collection records survive reordering and deleted source records do not reappear");
+
+// Capture a caller-owned client-rendered test page after its trusted fixture
+// script populated the DOM. The reconstruction never executes that script.
+const dynamicTestBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const p=await dynamicTestBrowser.newPage();
+ const fixture='<title>Rendered reading guide</title><main id="root"></main><script>document.querySelector("#root").innerHTML="<h1>Reading guide</h1><section><h2>Chapter one</h2><article><h3>Oak</h3></article><article><h3>Elm</h3></article></section>"</script>';
+ await p.setContent(fixture);assert(await p.getByRole("heading",{name:"Oak"}).isVisible());
+ const {captureRenderedSnapshot}=await import("../lib/reconstruction/capture.mjs");
+ const plain=await observeHtml(fixture,"https://snapshot.example/guide");assert.equal(plain.headings.length,0);
+ const captured=await captureRenderedSnapshot("https://snapshot.example/guide",await p.content());
+ assert.equal(captured.coverage.mode,"provided-rendered-snapshot");assert.equal(captured.coverage.sourceInteractionsObserved,false);assert(captured.records.some(r=>r.label==="Oak"));
+ const report=await verifyStandalone(renderStandalone(captured));assert.equal(report.status,"local-checks-passed",JSON.stringify(report));
+}finally{await dynamicTestBrowser.close();}
+console.log("PASS: caller-provided rendered DOM recovers headings missing from static source, with local-only checks");
