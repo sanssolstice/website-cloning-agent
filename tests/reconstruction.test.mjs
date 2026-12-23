@@ -112,7 +112,7 @@ test("semantic collection records enable independent composable navigation",()=>
  const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
  const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
  assert.equal(spec.profile,"content");
- assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true});
+ assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true,conversions:[]});
  assert.equal(spec.content.headings.length,9);
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
@@ -123,4 +123,14 @@ test("rendered snapshots reject private source URLs, empty bodies and oversize m
  for(const [url,html] of [["http://127.0.0.1/","<h1>Private</h1>"],["file:///tmp/a.html","<h1>File</h1>"],["https://example.com"," "],["https://example.com","é".repeat(MAX_SNAPSHOT_BYTES/2+1)]]){
    await assert.rejects(captureRenderedSnapshot(url,html));
  }
+});
+
+test("unit conversion composes only on specific visible intent and unit pairs",()=>{
+ const base={url:"https://example.com/tools",title:"Unit converter"};
+ assert.deepEqual(inferSpec({...base,headings:["Celsius to Fahrenheit","Miles to Kilometres","KG to LBS"]}).extensions.conversions,["temperature","distance","mass"]);
+ assert.deepEqual(inferSpec({...base,title:"Measurement reference",headings:["Celsius and Fahrenheit","Kilograms and Pounds"]}).extensions.conversions,[]);
+ assert.deepEqual(inferSpec({...base,headings:["Foreign exchange converter", "USD and EUR"]}).extensions.conversions,[]);
+ assert.deepEqual(inferSpec({...base,headings:["Celsius"],controls:["Convert"]}).extensions.conversions,[]);
+ const spec=inferSpec({...base,headings:["Celsius","Fahrenheit"],controls:["Convert"],records:[{label:"A",group:"One"},{label:"B",group:"Two"}]});
+ assert(spec.extensions.detailView);assert(spec.capabilities.some(c=>c.id==="convert-temperature"&&c.basis==="observed-signal"));
 });

@@ -167,3 +167,11 @@ try{
  const report=await verifyStandalone(renderStandalone(captured));assert.equal(report.status,"local-checks-passed",JSON.stringify(report));
 }finally{await dynamicTestBrowser.close();}
 console.log("PASS: caller-provided rendered DOM recovers headings missing from static source, with local-only checks");
+
+const converterCapture=await observeHtml('<title>Unit converter</title><main><h1>Unit converter</h1><h2>Celsius to Fahrenheit</h2><h2>Kilometres to Miles</h2><h2>Kilograms to Pounds</h2><button>Convert</button></main>',"https://tools.example/convert");
+const converterResult=renderStandalone(converterCapture);
+const converterReport=await verifyStandalone(converterResult);
+assert.equal(converterReport.status,"local-checks-passed",JSON.stringify(converterReport));
+assert.equal(converterReport.checks.filter(c=>c.name.startsWith("Standard ")&&c.passed).length,3);
+assert.equal(converterReport.checks.filter(c=>c.name.startsWith("Reverse ")&&c.passed).length,3);
+console.log("PASS: composable temperature, distance and mass converters, reverse calculations and empty-input checks");
