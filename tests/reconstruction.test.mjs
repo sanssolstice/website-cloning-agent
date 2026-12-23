@@ -108,3 +108,12 @@ test("analytics signals select local dashboard, not source account services",()=
  const spec=inferSpec({url:"https://example.com",title:"Metrics dashboard",headings:["Analytics overview","Charts","Monthly reports"],controls:["Date range"]});
  assert.equal(spec.profile,"analytics");assert(spec.capabilities.some(x=>x.id==="range"));assert.equal(spec.capabilities.find(x=>x.id==="external").implementation,"unavailable");
 });
+test("semantic collection records enable independent composable navigation",()=>{
+ const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
+ const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
+ assert.equal(spec.profile,"content");
+ assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true});
+ assert.equal(spec.content.headings.length,9);
+ assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
+ assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
+});

@@ -124,3 +124,31 @@ try{
  assert.equal(await p.getByLabel("Task status: Persist offline task").inputValue(),"Done");
 }finally{await offlineBrowser.close();await rm(standaloneDir,{recursive:true,force:true});}
 console.log("PASS: standalone file works without network and persists user-created task after reload");
+const collection=await observeHtml('<title>Field guide</title><main><h1>Field guide</h1>'+["Trees","Flowers"].map((group,i)=>'<section><h2>'+group+'</h2>'+Array.from({length:5},(_,j)=>'<article><h3>Specimen '+(i*5+j)+'</h3><p>Unexported description</p></article>').join("")+'</section>').join("")+'<section style="display:none"><article><h3>Hidden record</h3></article></section></main>',"https://collection.example/");
+assert.equal(collection.records.length,10);assert.equal(collection.records[0].group,"Trees");assert(!JSON.stringify(collection.records).includes("Unexported description"));
+const collectionResult=renderStandalone(collection);
+const collectionReport=await verifyStandalone(collectionResult);
+assert.equal(collectionReport.status,"local-checks-passed",JSON.stringify(collectionReport));
+assert(collectionReport.checks.some(c=>c.name==="Collection pagination"&&c.passed));
+assert(collectionReport.checks.some(c=>c.name==="Observed collection section filter"&&c.passed));
+assert(collectionReport.checks.some(c=>c.name==="Local collection details"&&c.passed));
+console.log("PASS: source semantic collection discovery, independent section filters, pagination and item details");
+// Repeatedly exporting the same URL must not resurrect deleted records or
+// accidentally apply a saved marker to a different item at the same index.
+let liveExport=collectionResult.html;
+const refreshServer=createServer((req,res)=>res.writeHead(200,{"Content-Type":"text/html"}).end(liveExport));
+await new Promise(r=>refreshServer.listen(0,"127.0.0.1",r));
+const refreshBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const p=await refreshBrowser.newPage({viewport:{width:390,height:844}});
+ await p.goto("http://127.0.0.1:"+refreshServer.address().port);
+ await p.locator("article").filter({has:p.getByRole("heading",{name:"Specimen 1",exact:true})}).getByRole("button",{name:"Save",exact:true}).click();
+ await p.locator("article").filter({has:p.getByRole("heading",{name:"Specimen 2",exact:true})}).getByRole("button",{name:"Save",exact:true}).click();
+ liveExport=renderStandalone({...collection,records:[{label:"New specimen",group:"Trees"},...collection.records.filter(r=>r.label!=="Specimen 1")]}).html;
+ await p.reload();await p.getByRole("button",{name:"Saved",exact:true}).click();
+ assert.deepEqual(await p.locator("article h3").allTextContents(),["Specimen 2"]);
+ await p.getByRole("button",{name:"Browse",exact:true}).click();
+ assert(await p.getByRole("heading",{name:"New specimen",exact:true}).isVisible());
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+}finally{await refreshBrowser.close();await new Promise(r=>refreshServer.close(r));}
+console.log("PASS: saved collection records survive reordering and deleted source records do not reappear");
