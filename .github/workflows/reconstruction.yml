@@ -45,3 +45,8 @@ jobs:
           RECON_SMOKE_PROFILE: content
           RECON_REQUIRE_ROUTES: "1"
           RECON_REQUIRE_STYLES: "1"
+      - name: Public client-rendered sandbox limitation
+        run: npm run test:reconstruction:api
+        env:
+          RECON_SMOKE_URL: https://quotes.toscrape.com/js/
+          RECON_EXPECT_SHELL: "1"

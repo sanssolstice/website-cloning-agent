@@ -88,3 +88,15 @@ try{
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 }finally{await visualBrowser.close();}
 console.log("PASS: bounded external stylesheet observation, responsive source design tokens and offline rendering");
+const metadataCapture=await observeHtml('<html><head><title>Public Help</title><script type="application/ld+json">{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"do not copy me"}]}</script></head><body><div id="root"></div><script>document.querySelector("#root").innerHTML="<h1>Script executed</h1>"</script></body></html>',"https://metadata.example/");
+assert.equal(metadataCapture.coverage.mode,"metadata-assisted");assert.equal(metadataCapture.headings.length,0);assert(!JSON.stringify(metadataCapture).includes("do not copy me"));
+const metadataExport=renderStandalone(metadataCapture);
+assert(metadataExport.spec.extensions.faq);assert(metadataExport.spec.content.metadataOnly);
+const metadataReport=await verifyStandalone(metadataExport);
+assert.equal(metadataReport.status,"local-checks-passed",JSON.stringify(metadataReport));
+assert(metadataReport.checks.some(x=>x.name==="Expandable demo help"&&x.passed));
+console.log("PASS: inert JSON-LD shell capture, explicit synthetic content, composable help interaction");
+const sortResult=await verifyStandalone(renderStandalone({url:"https://unseen.example/collection",title:"Reference",headings:["Zulu","Alpha","Middle"],controls:["Sort"]}));
+assert.equal(sortResult.status,"local-checks-passed",JSON.stringify(sortResult));
+assert(sortResult.checks.some(x=>x.name==="Local collection sorting"&&x.passed));
+console.log("PASS: evidence-driven local sorting composed across renderer families");

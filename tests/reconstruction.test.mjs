@@ -91,3 +91,16 @@ test("low-contrast source text and accent receive readable local colors",()=>{
  const s=inferSpec({url:"https://example.com",title:"Demo",colors:{background:"#fff",text:"#fff",accent:"#000"}});
  assert.equal(s.theme.text,"#141414");assert.equal(s.theme.accentText,"#ffffff");
 });
+
+import {summarizeMetadata,metadataSignals,captureCoverage} from "../lib/reconstruction/metadata.mjs";
+test("schema metadata uses type counts only, not arbitrary source payloads",()=>{
+ const raw=JSON.stringify({"@graph":[{"@type":"Product","name":"secret product","offers":{"price":999,"token":"secret"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"private text"}]},{"@type":"MusicPlaylist","track":[{"@type":"MusicRecording"}]},{"@type":"Ignored","unknown":{"@type":"Product"}}]});
+ const m=summarizeMetadata([raw,"bad JSON","x".repeat(140000)]);
+ assert.equal(m.parsed,1);assert.equal(m.malformed,2);assert.deepEqual(metadataSignals(m),["product catalog","FAQ","music playlist","music track"]);
+ assert(!JSON.stringify(m).includes("secret"));assert.equal(m.types.find(x=>x.type==="Product").count,1);
+ const coverage=captureCoverage(m,{executableScripts:3,visibleMainChars:20,emptyMount:true});assert.equal(coverage.mode,"metadata-assisted");assert.equal(coverage.sourceInteractionsObserved,false);
+ assert.equal(captureCoverage({types:[]},{executableScripts:3,visibleMainChars:20}).mode,"possible-client-shell");
+ assert.equal(captureCoverage(m,{executableScripts:1,visibleMainChars:900}).mode,"static-visible");
+ const spec=inferSpec({url:"https://example.com",title:"Portal",metadata:summarizeMetadata(['{"@type":"FAQPage"}']),coverage,headings:[]});
+ assert(spec.extensions.faq);assert(spec.content.metadataOnly);assert.equal(spec.content.headings[0],"Demo FAQ 1");
+});
