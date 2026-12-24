@@ -179,3 +179,22 @@ test("Chromium sandbox compatibility preserves outer capability drop and a restr
  assert.equal(args[args.indexOf("--cap-drop")+1],"ALL");
  assert(!args.includes("--cap-add")&&!args.includes("--privileged")&&!args.includes("seccomp=unconfined"));
 });
+
+import {improveShellEvidence} from "../lib/reconstruction/capture.mjs";
+test("inline rendering requires both opt-ins, only on likely shells, and falls back without leaking errors",async()=>{
+ const initial={headings:["Welcome"],controls:[],records:[],metadata:{types:[]},coverage:{possibleClientShell:true,mode:"possible-client-shell"},warnings:[]};
+ let calls=0;
+ const render=async()=>{calls++;return "<h1>Welcome</h1><h2>New</h2>";};
+ const observe=async()=>({...initial,headings:["Welcome","New"]});
+ const opts={render,observe};
+ assert.equal(await improveShellEvidence(initial,"<main/>","https://example.com",{...opts,enabled:true}),initial);
+ assert.equal((await improveShellEvidence(initial,"<main/>","https://example.com",{...opts,requested:true})).dynamicObservation,"disabled");
+ assert.equal((await improveShellEvidence({...initial,coverage:{possibleClientShell:false}},"<main/>","https://example.com",{...opts,requested:true,enabled:true})).dynamicObservation,"not-needed");
+ assert.equal(calls,0);
+ const result=await improveShellEvidence(initial,"<main/>","https://example.com",{...opts,requested:true,enabled:true});
+ assert.equal(calls,1);assert.equal(result.captureMode,"isolated-inline-render");assert.equal(result.coverage.sourceInteractionsObserved,false);assert.deepEqual(result.headings,["Welcome","New"]);
+ const noGain=await improveShellEvidence(initial,"<main/>","https://example.com",{...opts,observe:async()=>initial,requested:true,enabled:true});
+ assert.equal(noGain.dynamicObservation,"no-gain");assert.deepEqual(noGain.headings,initial.headings);
+ const failure=await improveShellEvidence(initial,"<main/>","https://example.com",{...opts,render:async()=>{throw Error("secret host diagnostic");},requested:true,enabled:true});
+ assert.equal(failure.dynamicObservation,"failed");assert(!JSON.stringify(failure).includes("secret host diagnostic"));assert.deepEqual(failure.headings,initial.headings);
+});

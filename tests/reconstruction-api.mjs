@@ -10,7 +10,7 @@ const probe=createServer();
 await new Promise(r=>probe.listen(0,"127.0.0.1",r));
 const port=probe.address().port;await new Promise(r=>probe.close(r));
 const base="http://127.0.0.1:"+port;
-const server=spawn(process.execPath,["node_modules/next/dist/bin/next","start","--hostname","127.0.0.1","--port",String(port)],{env:{...process.env,RECON_MODEL_ENABLED:"0",RECON_CHROMIUM_PATH:process.env.CHROMIUM_PATH||process.env.RECON_CHROMIUM_PATH||""},stdio:["ignore","pipe","pipe"]});
+const server=spawn(process.execPath,["node_modules/next/dist/bin/next","start","--hostname","127.0.0.1","--port",String(port)],{env:{...process.env,RECON_MODEL_ENABLED:"0",RECON_DYNAMIC_ENABLED:"0",RECON_CHROMIUM_PATH:process.env.CHROMIUM_PATH||process.env.RECON_CHROMIUM_PATH||""},stdio:["ignore","pipe","pipe"]});
 let log="";
 server.stdout.on("data",x=>log+=x);server.stderr.on("data",x=>log+=x);
 try {
@@ -21,7 +21,7 @@ try {
  for(const path of ["analyze","generate","modify"]){
   const res=await fetch(base+"/api/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:"http://127.0.0.1",projectDirectory:"/tmp"})});assert.equal(res.status,410);
  }
- for(const [body,extra,status] of [[{url:"http://127.0.0.1"}, {},400],[{url:"https://example.com",modelEndpoint:"http://localhost"}, {},400],[{url:"https://example.com"},{Origin:"https://foreign.example"},403],[{url:"x".repeat(9000)}, {},400]]){
+ for(const [body,extra,status] of [[{url:"http://127.0.0.1"}, {},400],[{url:"https://example.com",modelEndpoint:"http://localhost"}, {},400],[{url:"https://example.com",isolatedInlineConfirmed:"true"}, {},400],[{url:"https://example.com",isolatedInlineConfirmed:false}, {},400],[{url:"https://example.com"},{Origin:"https://foreign.example"},403],[{url:"x".repeat(9000)}, {},400]]){
   const res=await fetch(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json",...extra},body:JSON.stringify(body)});assert.equal(res.status,status);
  }
  // The snapshot path has an explicit opt-in, bounded body and no source fetch.
@@ -69,6 +69,11 @@ try {
    if(process.env.RECON_EXPECT_SHELL==="1"){
     assert(await page.getByText(/Limited source coverage: possible client-rendered interface/).isVisible(),"Possible client shell not reported");
     console.log("PASS: partial dynamic source reported separately from local browser checks");
+    await page.getByText("Experimental: isolated inline JavaScript rendering",{exact:true}).click();
+    await page.getByRole("checkbox",{name:"I have permission to execute source inline scripts in the isolated renderer."}).check();
+    await page.getByRole("button",{name:"Reconstruct",exact:true}).click();
+    await page.getByText("Isolated inline rendering is disabled by the operator. Static evidence retained.",{exact:true}).waitFor({timeout:60000});
+    console.log("PASS: operator-disabled rendering explicitly falls back to static evidence on a live client shell");
    }else assert(await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).isVisible(),detail);
    if(process.env.RECON_REQUIRE_STYLES==="1")assert(await page.getByText(/Visual adaptation:.*[12] linked source stylesheet/).isVisible(),"No stylesheet observed");
    if(process.env.RECON_REQUIRE_ROUTES==="1"){assert(await page.getByText("Observed page navigation",{exact:false}).isVisible(),"No observed-route verification");assert(await page.getByText("Return from observed page",{exact:false}).isVisible());}

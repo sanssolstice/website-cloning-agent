@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {isolatedRender} from "../lib/reconstruction/isolated-dynamic.mjs";
-import {observeHtml} from "../lib/reconstruction/capture.mjs";
+import {observeHtml,improveShellEvidence} from "../lib/reconstruction/capture.mjs";
 import {renderStandalone} from "../lib/reconstruction/runtime.mjs";
 import {verifyStandalone} from "../lib/reconstruction/verify.mjs";
 // Owned test fixture, not remote untrusted source. Demonstrate that the
@@ -12,6 +12,11 @@ const rendered=await isolatedRender(fixture,{debugStartup:true});
 assert(!rendered.includes("<script")&&!rendered.includes("<iframe")&&!rendered.includes("not-for-export")&&!rendered.includes("Unexpected network"));
 const observed=await observeHtml(rendered,"https://fixture.example/");
 assert.deepEqual(observed.headings,["Directory","Oak","Elm"]);
-const report=await verifyStandalone(renderStandalone(observed));
+const integrated=await improveShellEvidence(staticEvidence,fixture,"https://fixture.example/",{requested:true,enabled:true});
+assert.equal(integrated.dynamicObservation,"recovered",JSON.stringify(integrated.warnings));
+assert.equal(integrated.captureMode,"isolated-inline-render");
+assert.deepEqual(integrated.headings,["Directory","Oak","Elm"]);
+assert.equal(integrated.coverage.sourceInteractionsObserved,false);
+const report=await verifyStandalone(renderStandalone(integrated));
 assert.equal(report.status,"local-checks-passed",JSON.stringify(report));
 console.log("PASS: networkless non-root sandbox rendered inline client code into inert markup; local reconstruction verified");

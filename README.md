@@ -68,15 +68,13 @@ The planner also composes a local unit-conversion module when visible interface 
 
 ### Experimental isolated-rendering research
 
-A separate renderer worker is being validated on an owned inline-script fixture.
+A separate renderer worker has passed its owned inline-script GitHub CI fixture.
 It runs in a disposable Linux Docker container with no network, no host mounts,
 read-only filesystem, capped CPU/memory/processes, non-root user, upstream
 Playwright seccomp profile and Chromium sandbox explicitly enabled. The host
 never runs source JavaScript directly. The worker does not fetch source bundles,
 API responses or external assets; it emits a bounded inert markup snapshot.
-If the container or sandbox cannot start, it fails closed. It is **not yet
-connected to the URL-only workflow**. This is not a claim of isolation suitable
-for a public multi-tenant service or general JavaScript site reconstruction.
+If the container or sandbox cannot start, it fails closed and retains static evidence. This is an opt-in experimental URL mode, **disabled by default**. This is not a claim of isolation suitable for a public multi-tenant service or general JavaScript site reconstruction.
 
 To test locally with Docker installed (requires image download and build):
 
@@ -84,6 +82,8 @@ To test locally with Docker installed (requires image download and build):
 docker build -f docker/Dockerfile.renderer -t reconstruction-renderer:local .
 node tests/reconstruction-isolated.mjs
 ```
+
+For local use only, start the app from the repository root with `RECON_DYNAMIC_ENABLED=1 npm run dev -- --hostname 127.0.0.1`, then select the experimental inline-rendering consent checkbox. API callers may send `{"url":"https://your-site.example/","isolatedInlineConfirmed":true}`. Only likely client shells are attempted; successful evidence recovery is separately labelled. A missing worker, disabled operator setting, or no added visible signals produces an explicit static fallback. No model calls in this mode. Do not enable the renderer on an Internet-facing or shared deployment.
 
 See [Playwright Docker guidance](https://playwright.dev/docs/docker) and
 [Docker network isolation](https://docs.docker.com/engine/network/drivers/none).
