@@ -697,12 +697,8 @@
 			],
 			"action": "SCMP_ACT_ALLOW",
 			"args": [],
-			"comment": "",
-			"includes": {
-				"caps": [
-					"CAP_SYS_CHROOT"
-				]
-			},
+			"comment": "Permit Chromium's own user-namespace chroot; kernel capability enforcement still applies, all outer capabilities remain dropped.",
+			"includes": {},
 			"excludes": {}
 		},
 		{

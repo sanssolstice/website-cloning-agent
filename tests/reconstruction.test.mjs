@@ -167,3 +167,15 @@ test("visual comparison preserves observed sizes and explicitly reports deviatio
  const missing=visualReference({visual:{bodySize:0,headingSize:null},mobile:{headingSize:16}});
  assert(compareTypography(missing,{desktopBody:15}).every(x=>x.status==="unobserved"));
 });
+
+test("Chromium sandbox compatibility preserves outer capability drop and a restrictive seccomp default",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const config=JSON.parse(await readFile(new URL("../docker/playwright-seccomp.json",import.meta.url),"utf8"));
+ assert.equal(config.defaultAction,"SCMP_ACT_ERRNO");
+ const chroot=config.syscalls.filter(x=>x.names.includes("chroot"));
+ assert.equal(chroot.length,1);assert.equal(chroot[0].action,"SCMP_ACT_ALLOW");
+ assert.deepEqual(chroot[0].includes,{});
+ const args=containerArguments("recon-render-11111111-1111-4111-8111-111111111111");
+ assert.equal(args[args.indexOf("--cap-drop")+1],"ALL");
+ assert(!args.includes("--cap-add")&&!args.includes("--privileged")&&!args.includes("seccomp=unconfined"));
+});
