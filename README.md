@@ -90,3 +90,5 @@ Do not disable the browser sandbox, make the container privileged, attach
 the host network, or mount the Docker socket to make this test pass.
 
 Each result also reports measured desktop and mobile body/heading font sizes from source evidence versus the generated browser. Missing source evidence is unobserved and actual differences are displayed in pixels (a 2px tolerance is informational). A visual mismatch does not falsely fail a working interaction or imply pixel-perfect parity.
+
+The isolated-renderer CI also exercises a separate live JavaScript-heavy scraping sandbox (`https://quotes.toscrape.com/js/`) through the production API with explicit inline and linked-script permission. It must recover additional semantic labels compared with static capture, produce a verified local preview and retain saved items when reopened offline. Quotation microdata contributes attribution labels only, never the quoted bodies. A passing fixture or a passing local preview alone cannot substitute for this live test.

@@ -67,3 +67,9 @@ jobs:
         run: docker build -f docker/Dockerfile.renderer -t reconstruction-renderer:local .
       - name: Exercise networkless renderer on owned fixture
         run: node tests/reconstruction-isolated.mjs
+      - name: Build production API for live dynamic smoke
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Public client-rendered sandbox recovery
+        run: node tests/reconstruction-live-dynamic.mjs
