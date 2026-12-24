@@ -50,3 +50,20 @@ jobs:
         env:
           RECON_SMOKE_URL: https://quotes.toscrape.com/js/
           RECON_EXPECT_SHELL: "1"
+  isolated-renderer:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Build restricted renderer image
+        run: docker build -f docker/Dockerfile.renderer -t reconstruction-renderer:local .
+      - name: Exercise networkless renderer on owned fixture
+        run: node tests/reconstruction-isolated.mjs

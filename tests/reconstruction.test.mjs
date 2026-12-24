@@ -134,3 +134,17 @@ test("unit conversion composes only on specific visible intent and unit pairs",(
  const spec=inferSpec({...base,headings:["Celsius","Fahrenheit"],controls:["Convert"],records:[{label:"A",group:"One"},{label:"B",group:"Two"}]});
  assert(spec.extensions.detailView);assert(spec.capabilities.some(c=>c.id==="convert-temperature"&&c.basis==="observed-signal"));
 });
+
+import {containerArguments,isolatedRender} from "../lib/reconstruction/isolated-dynamic.mjs";
+test("isolated dynamic runner uses fixed image, no host mounts or network, and rejects unsafe inputs before Docker",async()=>{
+ const args=containerArguments("recon-render-11111111-1111-4111-8111-111111111111");
+ assert.equal(args[args.indexOf("--network")+1],"none");
+ assert.equal(args[args.indexOf("--pull")+1],"never");
+ assert.equal(args[args.indexOf("--user")+1],"pwuser");
+ assert(args.includes("--read-only")&&args.includes("no-new-privileges")&&args.includes("--pids-limit"));
+ assert.equal(args.at(-1),"reconstruction-renderer:local");
+ assert(!args.includes("--privileged")&&!args.includes("--volume")&&!args.includes("--mount")&&!args.includes("seccomp=unconfined"));
+ assert.throws(()=>containerArguments("--privileged"));
+ await assert.rejects(isolatedRender(""));
+ await assert.rejects(isolatedRender("x".repeat(2*1024*1024+1)));
+});

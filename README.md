@@ -65,3 +65,27 @@ The default URL-only mode does not run source JavaScript. If the visible interfa
 Snapshot mode does not fetch the provided URL, external styles, assets or routes. It observes the snapshot with source scripting disabled and uses only the deterministic planner even if you configured a model. The raw markup is not exported. The coverage is labelled user-provided, not an independently verified live capture. The snapshot captures visible DOM structure, not source interactions, in-memory application state, protected content or the backend. Use URL-only mode when the initial HTML is sufficient.
 
 The planner also composes a local unit-conversion module when visible interface labels explicitly indicate a conversion and both supported unit names (Celsius/Fahrenheit, kilometres/miles, kilograms/pounds). These calculations use standard physical unit definitions, work offline in both directions and are browser-tested; they do not infer arbitrary source formulas, current exchange rates or external services.
+
+### Experimental isolated-rendering research
+
+A separate renderer worker is being validated on an owned inline-script fixture.
+It runs in a disposable Linux Docker container with no network, no host mounts,
+read-only filesystem, capped CPU/memory/processes, non-root user, upstream
+Playwright seccomp profile and Chromium sandbox explicitly enabled. The host
+never runs source JavaScript directly. The worker does not fetch source bundles,
+API responses or external assets; it emits a bounded inert markup snapshot.
+If the container or sandbox cannot start, it fails closed. It is **not yet
+connected to the URL-only workflow**. This is not a claim of isolation suitable
+for a public multi-tenant service or general JavaScript site reconstruction.
+
+To test locally with Docker installed (requires image download and build):
+
+```sh
+docker build -f docker/Dockerfile.renderer -t reconstruction-renderer:local .
+node tests/reconstruction-isolated.mjs
+```
+
+See [Playwright Docker guidance](https://playwright.dev/docs/docker) and
+[Docker network isolation](https://docs.docker.com/engine/network/drivers/none).
+Do not disable the browser sandbox, make the container privileged, attach
+the host network, or mount the Docker socket to make this test pass.
