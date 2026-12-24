@@ -156,3 +156,14 @@ test("renderer failure diagnostics are bounded phase codes, not raw logs",()=>{
  assert.equal(classifyRendererFailure(1,"RECON_RENDER_ERROR:private source text\n"),"Isolated renderer exited without a recognized diagnostic");
  assert(!classifyRendererFailure(1,"source secret").includes("secret"));
 });
+
+import {visualReference} from "../lib/reconstruction/spec.mjs";
+import {compareTypography} from "../lib/reconstruction/verify.mjs";
+test("visual comparison preserves observed sizes and explicitly reports deviations and missing evidence",()=>{
+ const ref=visualReference({visual:{bodySize:17,headingSize:100},mobile:{bodySize:16,headingSize:14}});
+ const audit=compareTypography(ref,{desktopBody:17,desktopHeading:64,mobileBody:17,mobileHeading:24});
+ assert.deepEqual(audit.map(x=>x.status),["within-2px","different","within-2px","different"]);
+ assert.equal(audit[1].delta,-36);assert.equal(audit[3].delta,10);
+ const missing=visualReference({visual:{bodySize:0,headingSize:null},mobile:{headingSize:16}});
+ assert(compareTypography(missing,{desktopBody:15}).every(x=>x.status==="unobserved"));
+});

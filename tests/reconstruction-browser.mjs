@@ -175,3 +175,14 @@ assert.equal(converterReport.status,"local-checks-passed",JSON.stringify(convert
 assert.equal(converterReport.checks.filter(c=>c.name.startsWith("Standard ")&&c.passed).length,3);
 assert.equal(converterReport.checks.filter(c=>c.name.startsWith("Reverse ")&&c.passed).length,3);
 console.log("PASS: composable temperature, distance and mass converters, reverse calculations and empty-input checks");
+
+const comparisonSource=await observeHtml('<title>Reference typography</title><style>body{font-size:17px}h1{font-size:80px}@media(max-width:600px){h1{font-size:18px}}</style><main><h1>Reference</h1><h2>Section one</h2></main>',"https://type.example/");
+const comparisonResult=await verifyStandalone(renderStandalone(comparisonSource));
+assert.equal(comparisonResult.status,"local-checks-passed",JSON.stringify(comparisonResult));
+assert.equal(comparisonResult.visualAudit.find(x=>x.label==="Desktop heading").source,80);
+assert.equal(comparisonResult.visualAudit.find(x=>x.label==="Desktop heading").output,64);
+assert.equal(comparisonResult.visualAudit.find(x=>x.label==="Desktop heading").status,"different");
+assert.equal(comparisonResult.visualAudit.find(x=>x.label==="Desktop body").status,"within-2px");
+assert.equal(comparisonResult.visualAudit.find(x=>x.label==="Mobile heading").source,18);
+assert.equal(comparisonResult.visualAudit.find(x=>x.label==="Mobile heading").output,24);
+console.log("PASS: measured source-vs-export typography, including an explicit mismatch");

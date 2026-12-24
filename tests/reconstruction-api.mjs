@@ -51,6 +51,7 @@ try {
   await page.getByRole("checkbox",{name:"I have permission and confirm this is public, nonsensitive content."}).check();
   await page.getByRole("button",{name:"Reconstruct",exact:true}).click();
   await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).waitFor({timeout:60000});
+  assert(await page.getByRole("heading",{name:"Measured typography comparison"}).isVisible());
   assert(await page.getByText("Provided snapshot: no live source requests or model calls. Original interactions remain unverified.",{exact:true}).isVisible());
   await page.getByRole("button",{name:"Use URL only instead"}).click();
   assert.equal(await page.getByLabel("Rendered HTML file (512 KiB max)").inputValue(),"");

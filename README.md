@@ -89,3 +89,5 @@ See [Playwright Docker guidance](https://playwright.dev/docs/docker) and
 [Docker network isolation](https://docs.docker.com/engine/network/drivers/none).
 Do not disable the browser sandbox, make the container privileged, attach
 the host network, or mount the Docker socket to make this test pass.
+
+Each result also reports measured desktop and mobile body/heading font sizes from source evidence versus the generated browser. Missing source evidence is unobserved and actual differences are displayed in pixels (a 2px tolerance is informational). A visual mismatch does not falsely fail a working interaction or imply pixel-perfect parity.
