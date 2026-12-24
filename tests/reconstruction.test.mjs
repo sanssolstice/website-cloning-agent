@@ -148,3 +148,11 @@ test("isolated dynamic runner uses fixed image, no host mounts or network, and r
  await assert.rejects(isolatedRender(""));
  await assert.rejects(isolatedRender("x".repeat(2*1024*1024+1)));
 });
+
+import {classifyRendererFailure} from "../lib/reconstruction/isolated-dynamic.mjs";
+test("renderer failure diagnostics are bounded phase codes, not raw logs",()=>{
+ assert.equal(classifyRendererFailure(1,"RECON_RENDER_ERROR:browser-sandbox\n"),"Isolated renderer failed (browser-sandbox)");
+ assert.equal(classifyRendererFailure(125,"private host information"),"Isolated renderer could not start (Docker configuration)");
+ assert.equal(classifyRendererFailure(1,"RECON_RENDER_ERROR:private source text\n"),"Isolated renderer exited without a recognized diagnostic");
+ assert(!classifyRendererFailure(1,"source secret").includes("secret"));
+});
