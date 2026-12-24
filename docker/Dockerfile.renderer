@@ -2,7 +2,7 @@ FROM mcr.microsoft.com/playwright:v1.63.0-noble
 WORKDIR /opt/reconstruction
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-COPY lib/reconstruction/dynamic-worker.mjs ./dynamic-worker.mjs
+COPY lib/reconstruction/dynamic-worker.mjs lib/reconstruction/script-bundle.mjs ./
 ENV HOME=/tmp XDG_CACHE_HOME=/tmp/recon-cache XDG_CONFIG_HOME=/tmp/recon-config XDG_RUNTIME_DIR=/tmp/recon-runtime TMPDIR=/tmp
 USER pwuser
 ENTRYPOINT ["node","/opt/reconstruction/dynamic-worker.mjs"]

@@ -6,3 +6,5 @@
 !lib/
 !lib/reconstruction/
 !lib/reconstruction/dynamic-worker.mjs
+
+!lib/reconstruction/script-bundle.mjs

@@ -198,3 +198,21 @@ test("inline rendering requires both opt-ins, only on likely shells, and falls b
  const failure=await improveShellEvidence(initial,"<main/>","https://example.com",{...opts,render:async()=>{throw Error("secret host diagnostic");},requested:true,enabled:true});
  assert.equal(failure.dynamicObservation,"failed");assert(!JSON.stringify(failure).includes("secret host diagnostic"));assert.deepEqual(failure.headings,initial.headings);
 });
+
+import {safeScript,validateBundle,MAX_SCRIPT_BYTES} from "../lib/reconstruction/script-bundle.mjs";
+test("linked script policy is same-origin, bounded, and rejects queries, credentials and sensitive paths",async()=>{
+ const root="https://example.com/catalog/";
+ assert.equal(safeScript("assets/app.mjs",root),"https://example.com/catalog/assets/app.mjs");
+ for(const x of ["https://cdn.example.com/app.js","http://example.com/app.js","/app.js?token=1","/app.js#x","/api/app.js","/auth/app.js","/a%20b.js","/app.html","https://user:pass@example.com/app.js","file:///tmp/app.js"])assert.equal(safeScript(x,root),null,x);
+ const valid={url:root,scripts:[{url:"https://example.com/app.js",body:"document.title='Owned'"}]};
+ assert.deepEqual(validateBundle(valid),valid);
+ for(const x of [{...valid,scripts:[...valid.scripts,...valid.scripts]},{...valid,scripts:[{url:valid.scripts[0].url,body:"é".repeat(MAX_SCRIPT_BYTES)}]},{...valid,url:"https://example.com/foo?secret=1"},{...valid,scripts:[{url:"https://cdn.example.com/app.js",body:"x"}]}])assert.throws(()=>validateBundle(x));
+});
+test("linked resources load only with explicit secondary consent and never enter reconstructed evidence",async()=>{
+ const initial={headings:[],controls:[],records:[],metadata:{types:[]},coverage:{possibleClientShell:true,mode:"possible-client-shell"},warnings:[],scriptCandidates:["https://example.com/app.js","https://other.example/app.js","https://example.com/api/private.js"]};
+ let loaded=[],provided;
+ const opts={requested:true,enabled:true,loadScript:async url=>{loaded.push(url);return "/* private source script marker */";},render:async(html,options)=>{provided=options;return "<h1>Recovered</h1>";},observe:async()=>({...initial,scriptCandidates:undefined,headings:["Recovered"]})};
+ await improveShellEvidence(initial,"<main/>","https://example.com/",opts);assert.equal(loaded.length,0);assert.equal(provided,undefined);
+ const result=await improveShellEvidence(initial,"<main/>","https://example.com/",{...opts,bundlesRequested:true});
+ assert.deepEqual(loaded,["https://example.com/app.js"]);assert.equal(provided.bundle.scripts.length,1);assert.equal(result.captureMode,"isolated-script-render");assert.equal(result.scriptResourcesPrepared,1);assert(!JSON.stringify(result).includes("private source script marker"));
+});

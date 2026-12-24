@@ -21,7 +21,7 @@ try {
  for(const path of ["analyze","generate","modify"]){
   const res=await fetch(base+"/api/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:"http://127.0.0.1",projectDirectory:"/tmp"})});assert.equal(res.status,410);
  }
- for(const [body,extra,status] of [[{url:"http://127.0.0.1"}, {},400],[{url:"https://example.com",modelEndpoint:"http://localhost"}, {},400],[{url:"https://example.com",isolatedInlineConfirmed:"true"}, {},400],[{url:"https://example.com",isolatedInlineConfirmed:false}, {},400],[{url:"https://example.com"},{Origin:"https://foreign.example"},403],[{url:"x".repeat(9000)}, {},400]]){
+ for(const [body,extra,status] of [[{url:"http://127.0.0.1"}, {},400],[{url:"https://example.com",modelEndpoint:"http://localhost"}, {},400],[{url:"https://example.com",isolatedInlineConfirmed:"true"}, {},400],[{url:"https://example.com",isolatedInlineConfirmed:false}, {},400],[{url:"https://example.com",isolatedScriptsConfirmed:true}, {},400],[{url:"https://example.com",isolatedInlineConfirmed:true,isolatedScriptsConfirmed:"yes"}, {},400],[{url:"https://example.com"},{Origin:"https://foreign.example"},403],[{url:"x".repeat(9000)}, {},400]]){
   const res=await fetch(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json",...extra},body:JSON.stringify(body)});assert.equal(res.status,status);
  }
  // The snapshot path has an explicit opt-in, bounded body and no source fetch.

@@ -20,3 +20,15 @@ assert.equal(integrated.coverage.sourceInteractionsObserved,false);
 const report=await verifyStandalone(renderStandalone(integrated));
 assert.equal(report.status,"local-checks-passed",JSON.stringify(report));
 console.log("PASS: networkless non-root sandbox rendered inline client code into inert markup; local reconstruction verified");
+
+// Owned fixture: explicit same-origin linked script and only its prefetched body.
+const linked='<title>Module directory</title><main id="app"></main><script type="module" src="/assets/app.mjs"></script><script src="https://other.example/never.js"></script>';
+const linkedInitial=await observeHtml(linked,"https://fixture.example/directory",null,true);
+assert.deepEqual(linkedInitial.scriptCandidates,["https://fixture.example/assets/app.mjs"]);
+const body='document.querySelector("#app").innerHTML="<h1>Module directory</h1><article><h2>Alder</h2></article><article><h2>Birch</h2></article>"; fetch("/assets/app.mjs").then(()=>document.querySelector("main").insertAdjacentHTML("beforeend","<h2>Unexpected fetch</h2>")).catch(()=>{}); fetch("https://other.example/api").then(()=>document.querySelector("main").insertAdjacentHTML("beforeend","<h2>Unexpected network</h2>")).catch(()=>{});';
+const linkedResult=await improveShellEvidence(linkedInitial,linked,"https://fixture.example/directory",{requested:true,enabled:true,bundlesRequested:true,loadScript:async url=>{assert.equal(url,"https://fixture.example/assets/app.mjs");return body;}});
+assert.equal(linkedResult.captureMode,"isolated-script-render",JSON.stringify(linkedResult.warnings));
+assert.deepEqual(linkedResult.headings,["Module directory","Alder","Birch"]);
+assert.equal(linkedResult.scriptResourcesPrepared,1);assert(!JSON.stringify(linkedResult).includes("Unexpected fetch"));
+assert.equal((await verifyStandalone(renderStandalone(linkedResult))).status,"local-checks-passed");
+console.log("PASS: owned linked module fixture, exact prefetched script only, live network and fetch blocked");
