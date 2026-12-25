@@ -29,11 +29,11 @@ try {
   assert.equal(baseline.evidence.coverage.possibleClientShell,true,"Static capture no longer indicates a dynamic shell");
   const result=await reconstruct({isolatedInlineConfirmed:true,isolatedScriptsConfirmed:true});
   const e=result.evidence;
-  console.log("Live observation status:",JSON.stringify({mode:e.captureMode,status:e.dynamicObservation,prepared:e.scriptResourcesPrepared,records:e.records?.length,warnings:e.warnings}));
+  console.log("Live observation status:",JSON.stringify({mode:e.captureMode,status:e.dynamicObservation,eligible:e.scriptResourcesEligible,prepared:e.scriptResourcesPrepared,records:e.records?.length,warnings:e.warnings}));
   assert(["isolated-script-render","isolated-inline-render"].includes(e.captureMode),"Live source did not recover additional evidence");
   assert.equal(e.dynamicObservation,"recovered");
   assert(e.records.length>=(baseline.evidence.records||[]).length+2,"Need at least two extra live semantic labels");
-  assert(e.records.some(x=>x.group==="Quoted authors"),"No semantic author labels recovered");
+  assert(e.records.some(x=>x.group==="Quoted authors"),"No attributed quotation-card labels recovered");
   assert.equal(e.coverage.sourceInteractionsObserved,false);
   assert.equal(result.spec.planning.mode,"deterministic");
   assert.equal(result.spec.profile,"content");

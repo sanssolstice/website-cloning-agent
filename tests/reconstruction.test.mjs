@@ -216,3 +216,10 @@ test("linked resources load only with explicit secondary consent and never enter
  const result=await improveShellEvidence(initial,"<main/>","https://example.com/",{...opts,bundlesRequested:true});
  assert.deepEqual(loaded,["https://example.com/app.js"]);assert.equal(provided.bundle.scripts.length,1);assert.equal(result.captureMode,"isolated-script-render");assert.equal(result.scriptResourcesPrepared,1);assert(!JSON.stringify(result).includes("private source script marker"));
 });
+
+test("dynamic no-gain reports resource counts without exposing source paths or code",async()=>{
+ const initial={headings:[],controls:[],records:[],metadata:{types:[]},coverage:{possibleClientShell:true,mode:"possible-client-shell"},warnings:[],scriptCandidates:["https://example.com/a.js","https://example.com/b.js"]};
+ const result=await improveShellEvidence(initial,"<main/>","https://example.com/",{requested:true,enabled:true,bundlesRequested:true,loadScript:async url=>{if(url.endsWith("b.js"))throw Error("private host error");return "/* source marker */";},render:async()=>"<main/>",observe:async()=>({...initial})});
+ assert.equal(result.dynamicObservation,"no-gain");assert.equal(result.scriptResourcesEligible,2);assert.equal(result.scriptResourcesPrepared,1);
+ assert(!JSON.stringify(result).includes("source marker"));assert(!JSON.stringify(result).includes("private host error"));assert(!Object.hasOwn(result,"scriptCandidates"));
+});

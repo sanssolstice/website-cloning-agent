@@ -32,3 +32,16 @@ assert.deepEqual(linkedResult.headings,["Module directory","Alder","Birch"]);
 assert.equal(linkedResult.scriptResourcesPrepared,1);assert(!JSON.stringify(linkedResult).includes("Unexpected fetch"));
 assert.equal((await verifyStandalone(renderStandalone(linkedResult))).status,"local-checks-passed");
 console.log("PASS: owned linked module fixture, exact prefetched script only, live network and fetch blocked");
+
+// Owned classic-script fixture with parser-time document.write, matching a
+// common public quotation-card rendering pattern without copying source code.
+const classic='<title>Reading collection</title><main id="app"><script src="/assets/util.js"></script><script>window.listLabels(["Author One","Author Two"]).forEach(name=>document.write("<div class=quote><span class=text>Mock quotation body</span><small class=author>"+name+"</small></div>"));</script></main>';
+const classicURL="https://fixture.example/collection";
+const classicStatic=await observeHtml(classic,classicURL,null,true);
+assert.equal(classicStatic.records.length,0);
+const classicResult=await improveShellEvidence(classicStatic,classic,classicURL,{requested:true,enabled:true,bundlesRequested:true,loadScript:async url=>{assert.equal(url,"https://fixture.example/assets/util.js");return "window.listLabels = values => values;";}});
+assert.equal(classicResult.captureMode,"isolated-script-render",JSON.stringify(classicResult.warnings));
+assert.equal(classicResult.scriptResourcesEligible,1);assert.equal(classicResult.scriptResourcesPrepared,1);
+assert.deepEqual(classicResult.records,[{label:"Author One",group:"Quoted authors"},{label:"Author Two",group:"Quoted authors"}]);
+assert(!JSON.stringify(classicResult).includes("Mock quotation body"));
+console.log("PASS: classic linked script and parser-time quote cards, attribution-only evidence");

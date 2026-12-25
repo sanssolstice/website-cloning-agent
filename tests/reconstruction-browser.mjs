@@ -187,11 +187,11 @@ assert.equal(comparisonResult.visualAudit.find(x=>x.label==="Mobile heading").so
 assert.equal(comparisonResult.visualAudit.find(x=>x.label==="Mobile heading").output,24);
 console.log("PASS: measured source-vs-export typography, including an explicit mismatch");
 
-const microdata=await observeHtml('<title>Quotation directory</title><main><h1>Quotation directory</h1><div itemscope itemtype="http://schema.org/Quotation"><span itemprop="text">Owned mock quoted body must not be copied</span><small itemprop="author">Test Author A</small></div><div itemscope itemtype="https://schema.org/Quotation"><span itemprop="text">Another mock quoted body</span><small itemprop="author">Test Author B</small></div><div itemscope itemtype="https://schema.org/Quotation"><small itemprop="author" hidden>Hidden author</small></div></main>',"https://fixture.example/quotes");
-assert.deepEqual(microdata.records,[{label:"Test Author A",group:"Quoted authors"},{label:"Test Author B",group:"Quoted authors"}]);
+const microdata=await observeHtml('<title>Quotation directory</title><main><h1>Quotation directory</h1><div itemscope itemtype="http://schema.org/Quotation"><span itemprop="text">Owned mock quoted body must not be copied</span><small itemprop="author">Test Author A</small></div><div itemscope itemtype="https://schema.org/Quotation"><span itemprop="text">Another mock quoted body</span><small itemprop="author">Test Author B</small></div><div itemscope itemtype="https://schema.org/Quotation"><small itemprop="author" hidden>Hidden author</small></div><div class="quote"><span class="text">Third mock quoted body</span><small class="author">Test Author C</small></div><div class="quote"><span class="text">Fourth mock quoted body</span><small class="author" hidden>Hidden class author</small></div><div class="quote"><small class="author">Unsubstantiated class author</small></div></main>',"https://fixture.example/quotes");
+assert.deepEqual(microdata.records,[{label:"Test Author A",group:"Quoted authors"},{label:"Test Author B",group:"Quoted authors"},{label:"Test Author C",group:"Quoted authors"}]);
 assert(!JSON.stringify(microdata).includes("mock quoted body"));
 const microdataResult=renderStandalone(microdata);
 assert.equal(microdataResult.spec.profile,"content");
 assert(!microdataResult.html.includes("mock quoted body"));
 assert.equal((await verifyStandalone(microdataResult)).status,"local-checks-passed");
-console.log("PASS: semantic quotation author labels without quoted bodies or hidden content");
+console.log("PASS: semantic and ordinary quotation-card author labels without quoted bodies or hidden content");
