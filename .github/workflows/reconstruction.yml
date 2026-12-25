@@ -28,6 +28,8 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: npm run test:reconstruction
+      - name: Evaluate deterministic planner on synthetic fixtures
+        run: node scripts/evaluate-reconstruction-model.mjs
       - run: npm run build
       - run: npm run test:reconstruction:browser
       - run: npm run test:reconstruction:api

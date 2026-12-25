@@ -223,3 +223,41 @@ test("dynamic no-gain reports resource counts without exposing source paths or c
  assert.equal(result.dynamicObservation,"no-gain");assert.equal(result.scriptResourcesEligible,2);assert.equal(result.scriptResourcesPrepared,1);
  assert(!JSON.stringify(result).includes("source marker"));assert(!JSON.stringify(result).includes("private host error"));assert(!Object.hasOwn(result,"scriptCandidates"));
 });
+
+import {createModelBudget,parseModelContent,providerUsage} from "../lib/reconstruction/model.mjs";
+test("model request limit resets by UTC day and counts failures",async()=>{
+ let now=Date.parse("2026-12-25T23:59:59Z");
+ const budget=createModelBudget(()=>now);
+ assert(budget.reserve(2));assert(budget.reserve(2));assert(!budget.reserve(2));now+=2000;assert(budget.reserve(2));
+ const env={RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock",RECON_MODEL_MAX_CALLS_PER_DAY:"1"};
+ let calls=0;const fresh=createModelBudget();
+ const opts={env,budget:fresh,fetchImpl:async()=>{calls++;return new Response("private diagnostic",{status:429});}};
+ const first=await planReconstruction(modelInput,opts);const second=await planReconstruction(modelInput,opts);
+ assert.equal(first.planning.reason,"rate-limited");assert.equal(first.planning.modelAttempted,true);assert.equal(second.planning.reason,"daily-limit");assert.equal(second.planning.modelAttempted,false);assert.equal(calls,1);
+ assert(!JSON.stringify(first).includes("private diagnostic"));
+});
+test("provider compatibility accepts exactly one JSON fence and omits unsupported request fields by operator choice",async()=>{
+ const decision={profile:"commerce",layout:"list",evidenceIndices:[1]};
+ const text=JSON.stringify(decision);
+ assert.deepEqual(parseModelContent("```json\n"+text+"\n```"),decision);
+ assert.throws(()=>parseModelContent("prefix "+text));assert.throws(()=>parseModelContent("```json\n"+text+"\n``` suffix"));
+ const env={RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"reasoning-model",RECON_MODEL_TOKEN_FIELD:"max_completion_tokens",RECON_MODEL_TEMPERATURE:"omit",RECON_MODEL_MAX_OUTPUT_TOKENS:"1000"};
+ const p=await planReconstruction(modelInput,{env,budget:createModelBudget(),fetchImpl:async(_url,request)=>{
+  const body=JSON.parse(request.body);assert.equal(body.max_completion_tokens,1000);assert(!Object.hasOwn(body,"temperature"));assert(!Object.hasOwn(body,"max_tokens"));
+  return Response.json({choices:[{message:{content:"```json\n"+text+"\n```"}}],usage:{prompt_tokens:123,completion_tokens:55,total_tokens:178,private:"omit"}});
+ }});
+ assert.equal(p.planning.mode,"model-assisted");assert.deepEqual(p.planning.usage,{inputTokens:123,outputTokens:55,totalTokens:178});assert(p.planning.elapsedMs>=0);
+ assert.equal(providerUsage({total_tokens:-1}),undefined);
+ assert.throws(()=>modelConfig({...env,RECON_MODEL_MAX_OUTPUT_TOKENS:"999999"}));assert.throws(()=>modelConfig({...env,RECON_MODEL_TOKEN_FIELD:"unsafe"}));
+});
+test("model failure reasons are bounded and obvious URL/email/credential labels are excluded",async()=>{
+ const evidence={...modelInput,controls:[...modelInput.controls,"Contact person@example.com","https://example.com/private?key=x","Password: sample-secret"]};
+ assert.deepEqual(modelEvidence(evidence),modelEvidence(modelInput));
+ const env={RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock"};
+ for(const [status,reason] of [[401,"access-denied"],[403,"access-denied"],[400,"request-rejected"],[429,"rate-limited"],[503,"provider-unavailable"]]){
+  const p=await planReconstruction(evidence,{env,budget:createModelBudget(),fetchImpl:async()=>new Response("raw sensitive provider error",{status})});
+  assert.equal(p.planning.reason,reason);assert(!JSON.stringify(p).includes("raw sensitive provider error"));assert.equal(p.planning.mode,"fallback");
+ }
+ const timed=await planReconstruction(evidence,{env,budget:createModelBudget(),fetchImpl:async()=>{throw new DOMException("private timeout details","TimeoutError")}});
+ assert.equal(timed.planning.reason,"timeout");
+});

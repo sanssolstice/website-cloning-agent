@@ -37,9 +37,15 @@ RECON_MODEL_ENABLED=1
 RECON_MODEL_BASE_URL=http://127.0.0.1:11434/v1
 RECON_MODEL_NAME=your-installed-model
 # RECON_MODEL_API_KEY=your-provider-key
+# Optional: RECON_MODEL_TOKEN_FIELD=max_completion_tokens
+# Optional: RECON_MODEL_TEMPERATURE=omit
+# RECON_MODEL_MAX_OUTPUT_TOKENS=400
+# RECON_MODEL_MAX_CALLS_PER_DAY=25
 ```
 
-Use the base URL including its API version/path, excluding `/chat/completions`. The local example assumes your configured inference server implements this API and can run the chosen model. Remote endpoints must use HTTPS. No keys are needed for a local server that doesn't require authorization. Each user configures their authorized endpoint/key; no shared Azure credits or embedded provider credentials. The app sends bounded public interface labels (not screenshots, URLs, raw HTML, credentials or cookies) to the configured provider. Public pages may still contain personal data; only use sites and providers you have permission to process. Model output can choose only a known renderer, layout, and evidence indices. Invalid response, unavailable endpoint, timeout or improper configuration falls back to the deterministic planner, with explicit status. No generated code is executed. Provider inference can cost money; set budgets at the provider before enabling.
+Use the base URL including its API version/path, excluding `/chat/completions`. The local example assumes your configured inference server implements this API and can run the chosen model. Remote endpoints must use HTTPS. No keys are needed for a local server that doesn't require authorization. Each user configures their authorized endpoint/key; no shared Azure credits or embedded provider credentials. The app sends bounded public interface labels (not screenshots, URLs, raw HTML, credentials or cookies) to the configured provider. Public pages may still contain personal data; only use sites and providers you have permission to process. Model output can choose only a known renderer, layout, and evidence indices. Invalid response, unavailable endpoint, timeout or improper configuration falls back to the deterministic planner, with explicit status. No generated code is executed. Provider inference can cost money; set budgets at the provider before enabling. The local process allows at most 25 model attempts per UTC day by default (configurable 1–500) and never automatically retries. It is not a billing hard cap or shared multi-process quota. Output requests default to 400 tokens (128–2048 allowed); select the token field and omission of temperature according to the chosen provider. Obvious URL, email and credential-like labels are excluded, but this is not complete personal-data redaction. The UI reports bounded fallback reasons and provider-reported usage when returned.
+
+Compare planning against five original synthetic fixtures without spending credits: `node scripts/evaluate-reconstruction-model.mjs`. To test your configured model, explicitly set `RECON_MODEL_BENCHMARK_ALLOW=1` and run `node --env-file=.env.local scripts/evaluate-reconstruction-model.mjs --provider` (at most five inference attempts; may consume credits). The baseline and provider results are separate; this small test is not a real-world or visual-quality benchmark.
 
 ## Tests
 
