@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
 import { createServer } from "node:net";
-import {mkdtemp,rm} from "node:fs/promises";
+import {mkdtemp,rm, mkdir, readFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
@@ -11,11 +11,12 @@ await new Promise(r=>probe.listen(0,"127.0.0.1",r));
 const port=probe.address().port;await new Promise(r=>probe.close(r));
 const base="http://127.0.0.1:"+port;
 const server=spawn(process.execPath,["node_modules/next/dist/bin/next","start","--hostname","127.0.0.1","--port",String(port)],{env:{...process.env,RECON_MODEL_ENABLED:"0",RECON_DYNAMIC_ENABLED:"0",RECON_CHROMIUM_PATH:process.env.CHROMIUM_PATH||process.env.RECON_CHROMIUM_PATH||""},stdio:["ignore","pipe","pipe"]});
+const stopped=new Promise(resolve=>server.once("close",resolve));
 let log="";
 server.stdout.on("data",x=>log+=x);server.stderr.on("data",x=>log+=x);
 try {
  for(let i=0;;i++){
-   if(server.exitCode!==null||i===100)throw Error("Server startup failed: "+log);
+   if(server.exitCode!==null||server.signalCode!==null||i===200)throw Error("Server startup failed: "+log);
    try{await fetch(base,{redirect:"manual"});break;}catch{await new Promise(r=>setTimeout(r,100));}
  }
  for(const path of ["analyze","generate","modify"]){
@@ -53,6 +54,38 @@ try {
   await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).waitFor({timeout:60000});
   assert(await page.getByRole("heading",{name:"Measured typography comparison"}).isVisible());
   assert(await page.getByText("Provided snapshot: no live source requests or model calls. Original interactions remain unverified.",{exact:true}).isVisible());
+  // Transfer the real downloaded file into a new offline Chromium session.
+  // The destination includes spaces and non-ASCII characters, including on Windows.
+  const exportDir=await mkdtemp(join(tmpdir(),"recon-transfer-"));
+  const offline=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true});
+  try{
+   const folder=join(exportDir,"Offline café");
+   await mkdir(folder);
+   const target=join(folder,"Reading Room.html");
+   const transferred=page.waitForEvent("download");
+   await page.getByRole("button",{name:"Download standalone HTML"}).click();
+   await (await transferred).saveAs(target);
+   const exported=await readFile(target,"utf8");
+   assert(!exported.includes("INJECTED"));
+   const context=await offline.newContext({offline:true,viewport:{width:390,height:844}});
+   const local=await context.newPage();
+   const errors=[],outgoing=[];
+   local.on("pageerror",error=>errors.push(error.message));
+   local.on("request",req=>{if(/^https?:/i.test(req.url()))outgoing.push(req.url());});
+   await local.goto(pathToFileURL(target).href);
+   assert(await local.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await local.getByLabel("Search").fill("Beta");
+   assert.equal(await local.locator("article").count(),1);
+   await local.getByRole("button",{name:"Save",exact:true}).click();
+   await local.getByRole("button",{name:"Saved",exact:true}).click();
+   assert.equal(await local.locator("article h3").innerText(),"Beta");
+   await local.reload();
+   await local.getByRole("button",{name:"Saved",exact:true}).click();
+   assert.equal(await local.locator("article h3").innerText(),"Beta");
+   assert.deepEqual(errors,[]);
+   assert.deepEqual(outgoing,[]);
+   console.log("PASS: actual snapshot download transferred to separate offline browser, mobile search and reload persistence, Unicode/spaced path, no outbound HTTP(S)");
+  }finally{await offline.close();await rm(exportDir,{recursive:true,force:true});}
   await page.getByRole("button",{name:"Use URL only instead"}).click();
   assert.equal(await page.getByLabel("Rendered HTML file (512 KiB max)").inputValue(),"");
   console.log("PASS: production dashboard snapshot upload, consent, result and reset");
@@ -97,5 +130,6 @@ try {
   }
  }finally{await browser.close();}
 }finally{
- server.kill("SIGTERM");await new Promise(r=>{if(server.exitCode!==null)r();else server.once("exit",r);});
+ if(server.exitCode===null&&server.signalCode===null)server.kill("SIGTERM");
+ await stopped;
 }

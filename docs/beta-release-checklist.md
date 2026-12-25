@@ -1,0 +1,43 @@
+# Beta release acceptance checklist
+
+Target: a **local developer beta** for permitted public-site reconstruction.
+Not an Internet-facing hosted service, production site copier, or guarantee of
+arbitrary website functionality. A model endpoint is optional and operator owned.
+No paid inference is necessary for the default installation.
+
+## Evidence before publishing
+
+Record the exact commit, CI run, OS, source permission, test result and remaining
+limitations. A new commit is not verified by CI from an older commit.
+
+| Gate | Required evidence |
+| --- | --- |
+| Clean installation | Windows and Linux fresh checkout with Node 24, locked dependencies and standard Chromium; successful production build |
+| Real URL workflow | Public designated sandbox from URL to verified preview, downloaded HTML and offline interaction; record each tested site, not a blanket claim |
+| Unseen composition | Multiple distinct permissioned source structures and profile families, without relying on domain names; record wrong classifications and failures |
+| Dynamic sources | Explicit default static limitation and opt-in isolated worker checks, including actual live client-rendered evidence recovery; unsupported API/module flows reported |
+| Functional checks | Actual local state changes, search, CRUD or applicable controls, offline file reload persistence; no outgoing source requests |
+| Portability | Transfer the downloaded file to a fresh browser with no network and no source cache, including a path with spaces/non-ASCII text; desktop/mobile width |
+| Model | Deterministic and mock-provider fallback/limits tested; real provider inference must be labeled unverified until an authorized benchmark is run |
+| Failure/security | Private/invalid addresses, invalid or oversize payload, unsafe redirect/resource restrictions, origin checks, timeout/error handling; no credentials or protected media in exports |
+| Documentation | Working commands, no-key workflow, limits, support matrix, troubleshooting; known failures explained |
+
+## Current support boundaries
+
+- Local, single-user execution on a loopback address only. Windows and Linux
+  baseline CI jobs are required; macOS remains unverified.
+- Default static capture does not execute untrusted source scripts or access
+  protected/private settings, accounts or APIs. Experimental isolated rendering
+  is opt-in, Linux Docker only, and limited to prepared resources.
+- No server-side source backend recovery, real online transactions, proprietary
+  media or guaranteed pixel fidelity. Local demonstration data is not an audit
+  of source behavior.
+- A failed or incomplete check must remain visible in the output. A passing
+  local check does not prove source feature parity.
+- Do not publish as generally release-ready until the scope, committed revision
+  and independent verification are reviewed. Distinguish unsupported capabilities
+  from failed checks and record remaining work.
+
+Review the [CI workflow](../.github/workflows/reconstruction.yml) and actual run
+results on GitHub. Release readiness is assessed against these gates, not the
+number of tests or the presence of a successful build.

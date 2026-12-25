@@ -75,3 +75,34 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
       - name: Public client-rendered sandbox recovery
         run: node tests/reconstruction-live-dynamic.mjs
+
+  windows-portability:
+    # Independently exercise the actual local-use experience on Windows.
+    if: github.event.repository.private == false
+    runs-on: windows-latest
+    timeout-minutes: 18
+    env:
+      RECON_MODEL_ENABLED: "0"
+      RECON_DYNAMIC_ENABLED: "0"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: npm run test:reconstruction
+      - run: node scripts/evaluate-reconstruction-model.mjs
+      - run: npm run build
+      - run: npm run test:reconstruction:browser
+      - run: npm run test:reconstruction:api
+      - name: Public URL to standalone export on Windows
+        run: npm run test:reconstruction:api
+        env:
+          RECON_SMOKE_URL: https://books.toscrape.com/
+          RECON_SMOKE_PROFILE: commerce
+          RECON_REQUIRE_ROUTES: "1"
+          RECON_REQUIRE_STYLES: "1"

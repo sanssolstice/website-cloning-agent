@@ -4,15 +4,21 @@ Turn a permitted public website URL into an **independent interactive demonstrat
 
 ## Start locally
 
-Requirements: the Node version supported by the locked Next.js release, npm, and Playwright Chromium. Verify you have permission to observe the source website and use its content.
+Requirements: Git, Node.js 24 LTS (the CI-tested version), npm, Playwright Chromium, and an Internet connection for dependency installation and URL capture. No model, API key, cloud account, or Docker is required for the default mode. Verify you have permission to observe the source website and use its content.
+
+**Windows PowerShell or Linux/macOS terminal** (one command at a time):
 
 ```sh
-npm ci
+git clone --branch upgrade/functional-reconstruction --single-branch https://github.com/sanssolstice/website-cloning-agent.git
+cd website-cloning-agent
+npm ci --ignore-scripts --no-audit --no-fund
 npx playwright install chromium
 npm run dev -- --hostname 127.0.0.1
 ```
 
-Visit http://localhost:3000 (redirects to /reconstruct). Enter a public URL, review the evidence and limitations, try the isolated preview, then download the standalone HTML. Open the export locally; it needs no model, server or API key. Browser file-storage behavior varies; the in-app sandbox deliberately disallows persistent storage.
+On Linux, when prompted about missing system browser libraries, install Playwright's dependencies using `npx playwright install --with-deps chromium` (may require admin privileges). On Windows, if PowerShell blocks `npm.ps1`, use `npm.cmd`/ `npx.cmd` or Command Prompt rather than loosening your execution policy. If port 3000 is occupied, use `npm run dev -- --hostname 127.0.0.1 --port 3001` and open the corresponding URL. Stop the local server with Ctrl+C. Do not enable public binding.
+
+Visit http://127.0.0.1:3000 (redirects to /reconstruct). Enter a public URL, review the evidence and limitations, try the isolated preview, then download the standalone HTML. Open the export locally; it needs no model, server or API key. Browser file-storage behavior varies; the in-app sandbox deliberately disallows persistent storage.
 
 Do not expose this experimental service directly to the internet. It has process-local job limits, but is not a hardened multi-tenant service. A deployment needs authentication, per-user and provider budgets, an egress firewall and resource isolation.
 
@@ -58,9 +64,9 @@ npm run test:reconstruction:api
 
 For a nonstandard Chromium install, set `RECON_CHROMIUM_PATH` for capture and `CHROMIUM_PATH` for browser tests. Unit/integration tests cover provider fallback, retired endpoints and URL protections; browser fixtures exercise local application state and playback, not arbitrary real sites. Set `RECON_SMOKE_URL=https://books.toscrape.com/` when running the API test to attempt a separate live public URL smoke test (network availability required). Each API result includes bounded automated local browser checks, with explicit passed, failed, or incomplete status. These cover a core interaction, desktop/mobile width, runtime errors and outbound requests; they are not evidence of exact source-site feature parity or persistent storage in the sandbox.
 
-The unsafe original analyze/generate/modify endpoints are retired (HTTP 410) in this branch. Their code remains available in Git history. No claim is made that the current implementation can reconstruct every website or is release-ready. See [engineering contract](docs/functional-reconstruction.md).
+The unsafe original analyze/generate/modify endpoints are retired (HTTP 410) in this branch. Their code remains available in Git history. No claim is made that the current implementation can reconstruct every website or is release-ready. See [engineering contract](docs/functional-reconstruction.md) and [beta release acceptance checklist](docs/beta-release-checklist.md).
 
-The upgrade-branch CI workflow runs clean-install, local regression and two intentionally bounded public URL smoke tests on designated scraping sandboxes (books and quotes) on a standard public-repository runner, with model inference disabled. CI must actually complete before its checks are reported as passed.
+The upgrade-branch CI workflow runs clean-install, local regression and public URL smoke tests on designated scraping sandboxes (books and quotes) on standard public Linux runners, with model inference disabled. A separate Windows job now requests the same clean install, unit/browser/build/production API regressions and a live bookstore export test. Check actual job results before treating Windows as validated; macOS has not been tested. The isolated JavaScript worker requires Linux Docker and is not part of the Windows baseline.
 
 Standalone-file verification opens exported HTML in an offline Chromium context and checks real state changes and reload persistence. File storage depends on the browser; the local storage namespace distinguishes renderer families to prevent stale cross-family state.
 
@@ -88,7 +94,7 @@ docker build -f docker/Dockerfile.renderer -t reconstruction-renderer:local .
 node tests/reconstruction-isolated.mjs
 ```
 
-For local use only, start the app from the repository root with `RECON_DYNAMIC_ENABLED=1 npm run dev -- --hostname 127.0.0.1`, then select the experimental inline-rendering consent checkbox. API callers may send `{"url":"https://your-site.example/","isolatedInlineConfirmed":true}`. For separately authorized linked scripts, check the additional checkbox or send `"isolatedScriptsConfirmed":true` alongside inline consent. Unlisted scripts and APIs remain blocked; modern module graphs may remain partial. Only likely client shells are attempted; successful evidence recovery is separately labelled. A missing worker, disabled operator setting, or no added visible signals produces an explicit static fallback. No model calls in this mode. Do not enable the renderer on an Internet-facing or shared deployment.
+For local use only, on Linux start the app from the repository root with `RECON_DYNAMIC_ENABLED=1 npm run dev -- --hostname 127.0.0.1`, then select the experimental inline-rendering consent checkbox. API callers may send `{"url":"https://your-site.example/","isolatedInlineConfirmed":true}`. For separately authorized linked scripts, check the additional checkbox or send `"isolatedScriptsConfirmed":true` alongside inline consent. Unlisted scripts and APIs remain blocked; modern module graphs may remain partial. Only likely client shells are attempted; successful evidence recovery is separately labelled. A missing worker, disabled operator setting, or no added visible signals produces an explicit static fallback. No model calls in this mode. Do not enable the renderer on an Internet-facing or shared deployment.
 
 See [Playwright Docker guidance](https://playwright.dev/docs/docker) and
 [Docker network isolation](https://docs.docker.com/engine/network/drivers/none).
@@ -98,3 +104,12 @@ the host network, or mount the Docker socket to make this test pass.
 Each result also reports measured desktop and mobile body/heading font sizes from source evidence versus the generated browser. Missing source evidence is unobserved and actual differences are displayed in pixels (a 2px tolerance is informational). A visual mismatch does not falsely fail a working interaction or imply pixel-perfect parity.
 
 The isolated-renderer CI also exercises a separate live JavaScript-heavy scraping sandbox (`https://quotes.toscrape.com/js/`) through the production API with explicit inline and linked-script permission. It must recover additional semantic labels compared with static capture, produce a verified local preview and retain saved items when reopened offline. Quotation microdata or clearly attributed quote cards contribute attribution labels only, never the quoted bodies. Failed/no-gain observations report eligible and prepared script counts without exposing source code. A passing fixture or a passing local preview alone cannot substitute for this live test.
+
+### Troubleshooting
+
+- **Chromium unavailable:** run the explicit Playwright installation above again; local verification may be marked incomplete without Chromium. A generated preview alone is not proof of a working export.
+- **Private address, timeout or source unavailable:** try a permitted public HTTP(S) site, not localhost/private IPs, login pages or paywalled URLs. A redirect or unsupported server can legitimately fail.
+- **Little visible evidence:** try the authorized rendered-snapshot mode. A successful export is an independent approximation; it cannot reconstruct missing backend services.
+- **Local capacity reached:** wait for the local rate window and retry; it is not an AI quota.
+- **Model fallback:** the no-key baseline still works. Check the configured server URL, model name, credentials and provider quota privately; never paste secrets into a source URL or GitHub issue.
+- **Offline bookmarks not retained:** try Chromium with normal storage enabled and reopen the same file path. Storage is browser/profile/file-origin dependent and clearing browser data can erase edits.
