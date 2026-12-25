@@ -27,7 +27,7 @@ try {
  }
  // The snapshot path has an explicit opt-in, bounded body and no source fetch.
  const snapshotURL="https://does-not-exist.invalid/library";
- const snapHTML='<title>Rendered library</title><main><h1>Public library</h1><article><h2>Alpha</h2></article><article><h2>Beta</h2></article></main><script>document.title="INJECTED";</script><img src="https://does-not-exist.invalid/pixel" alt="Demo">';
+ const snapHTML='<title>Rendered library</title><main><h1>Public library</h1><article><h2>Alpha</h2></article><article><h2>Beta</h2></article><fieldset><legend>Reading checklist</legend><label><input type="checkbox" checked value="PRIVATE_PRESET">Read introduction</label><label><input type="checkbox">Review index</label></fieldset></main><script>document.title="INJECTED";</script><img src="https://does-not-exist.invalid/pixel" alt="Demo">';
  const postSnapshot=(body)=>fetch(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json","X-Recon-Input":"snapshot"},body:JSON.stringify(body)});
  for(const bad of [{url:snapshotURL,snapshot:snapHTML},{url:snapshotURL,snapshot:"",permissionConfirmed:true},{url:snapshotURL,snapshot:"x".repeat(512*1024+1),permissionConfirmed:true},{url:snapshotURL,snapshot:snapHTML,permissionConfirmed:true,modelEndpoint:"http://localhost"}]){
    const response=await postSnapshot(bad);assert.equal(response.status,400);
@@ -37,6 +37,7 @@ try {
  assert.equal(snapshotResult.evidence.captureMode,"provided-rendered-snapshot");assert.equal(snapshotResult.spec.coverage.mode,"provided-rendered-snapshot");
  assert.equal(snapshotResult.spec.planning.mode,"deterministic");assert.equal(snapshotResult.evidence.title,"Rendered library");assert(!snapshotResult.html.includes("INJECTED"));
  assert.equal(snapshotResult.validation.status,"local-checks-passed");assert.equal(snapshotResult.evidence.routes.length,0);
+ assert.deepEqual(snapshotResult.spec.extensions.checklist,["Read introduction","Review index"]);assert(!snapshotResult.html.includes("PRIVATE_PRESET"));
  console.log("PASS: permissioned snapshot API, no live source dependency, deterministic planning, strict input limits");
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true});
  try{
@@ -77,14 +78,19 @@ try {
    await local.getByLabel("Search").fill("Beta");
    assert.equal(await local.locator("article").count(),1);
    await local.getByRole("button",{name:"Save",exact:true}).click();
+   const checklist=local.getByRole("checkbox",{name:"Review index"});
+   assert(!(await local.getByRole("checkbox",{name:"Read introduction"}).isChecked()));
+   await checklist.check();
    await local.getByRole("button",{name:"Saved",exact:true}).click();
    assert.equal(await local.locator("article h3").innerText(),"Beta");
    await local.reload();
    await local.getByRole("button",{name:"Saved",exact:true}).click();
    assert.equal(await local.locator("article h3").innerText(),"Beta");
+   assert(await checklist.isChecked());
+   assert.equal(await local.getByLabel("Checklist progress").textContent(),"1 of 2 completed");
    assert.deepEqual(errors,[]);
    assert.deepEqual(outgoing,[]);
-   console.log("PASS: actual snapshot download transferred to separate offline browser, mobile search and reload persistence, Unicode/spaced path, no outbound HTTP(S)");
+   console.log("PASS: actual snapshot download transferred to separate offline browser, mobile search and checklist reload persistence, Unicode/spaced path, no outbound HTTP(S)");
   }finally{await offline.close();await rm(exportDir,{recursive:true,force:true});}
   await page.getByRole("button",{name:"Use URL only instead"}).click();
   assert.equal(await page.getByLabel("Rendered HTML file (512 KiB max)").inputValue(),"");

@@ -195,3 +195,37 @@ assert.equal(microdataResult.spec.profile,"content");
 assert(!microdataResult.html.includes("mock quoted body"));
 assert.equal((await verifyStandalone(microdataResult)).status,"local-checks-passed");
 console.log("PASS: semantic and ordinary quotation-card author labels without quoted bodies or hidden content");
+
+const checklistFixture='<title>Outdoor preparation checklist</title><main><h1>Outdoor preparation checklist</h1><fieldset><legend>Checklist</legend><label><input type="checkbox" checked value="PRIVATE_PRESET">Pack notebook</label><label for="water">Fill water bottle</label><input type="checkbox" id="water"><label><input type="checkbox" disabled>Disabled step</label><label hidden><input type="checkbox">Hidden step</label><label><input type="checkbox">Accept terms</label><label><input type="checkbox">Contact email@example.com</label></fieldset><script>document.body.innerText="INJECTED"</script></main>';
+const checklistEvidence=await observeHtml(checklistFixture,"https://guide.example/preparation");
+assert.deepEqual(checklistEvidence.checklist,["Pack notebook","Fill water bottle"]);
+assert(!JSON.stringify(checklistEvidence).includes("PRIVATE_PRESET"));
+const checklistResult=renderStandalone(checklistEvidence);
+const checklistReport=await verifyStandalone(checklistResult);
+assert.equal(checklistReport.status,"local-checks-passed",JSON.stringify(checklistReport));
+assert(checklistReport.checks.find(x=>x.name==="Checklist progress calculation")?.passed);
+const unsuitable=await observeHtml('<title>Account checklist</title><h1>Account checklist</h1><label><input type="checkbox">Change details</label><label><input type="checkbox">Confirm</label>',"https://guide.example/account");
+assert.deepEqual(unsuitable.checklist,[]);
+const generic=await observeHtml('<title>Options</title><h1>Options</h1><label><input type="checkbox">One</label><label><input type="checkbox">Two</label>',"https://guide.example/options");
+assert.deepEqual(generic.checklist,[]);
+const unrelatedForm=await observeHtml('<title>Checklist</title><h1>Checklist</h1><form action="/checkout"><label><input type="checkbox">One</label><label><input type="checkbox">Two</label><input type="text"></form>',"https://guide.example/form");
+assert.deepEqual(unrelatedForm.checklist,[]);
+const checklistDir=await mkdtemp(join(tmpdir(),"recon-checklist-"));
+const checklistFile=join(checklistDir,"local checklist.html");
+await writeFile(checklistFile,checklistResult.html);
+const checklistBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const ctx=await checklistBrowser.newContext({offline:true,viewport:{width:390,height:844}});
+ const p=await ctx.newPage();await p.goto(pathToFileURL(checklistFile).href);
+ await p.getByRole("checkbox",{name:"Fill water bottle"}).check();
+ await p.reload();
+ assert(await p.getByRole("checkbox",{name:"Fill water bottle"}).isChecked());
+ // Reordered export at the same location must retain only matching labels.
+ const revised=renderStandalone({...checklistEvidence,checklist:["Bring water filter","Pack notebook","Fill water bottle"]});
+ await writeFile(checklistFile,revised.html);await p.reload();
+ assert(await p.getByRole("checkbox",{name:"Fill water bottle"}).isChecked());
+ assert(!(await p.getByRole("checkbox",{name:"Bring water filter"}).isChecked()));
+ await p.getByRole("button",{name:"Reset checklist"}).click();await p.reload();
+ assert.equal(await p.getByLabel("Checklist progress").textContent(),"0 of 3 completed");
+}finally{await checklistBrowser.close();await rm(checklistDir,{recursive:true,force:true});}
+console.log("PASS: explicit visible checklist evidence, no imported source state, progress, reset, offline persistence and reordering; account and unrelated controls excluded");

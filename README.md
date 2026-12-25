@@ -113,3 +113,11 @@ The isolated-renderer CI also exercises a separate live JavaScript-heavy scrapin
 - **Local capacity reached:** wait for the local rate window and retry; it is not an AI quota.
 - **Model fallback:** the no-key baseline still works. Check the configured server URL, model name, credentials and provider quota privately; never paste secrets into a source URL or GitHub issue.
 - **Offline bookmarks not retained:** try Chromium with normal storage enabled and reopen the same file path. Storage is browser/profile/file-origin dependent and clearing browser data can erase edits.
+
+A clearly identified public checklist with at least two visible, labeled native
+checkboxes can compose a local checklist module regardless of the base renderer.
+Completion always starts empty, progress is calculated locally, and resetting or
+reopening an offline file works without submitting anything to the source.
+Only short labels are observed; hidden/disabled fields, values, initial checked
+states, account/consent/payment contexts and obvious sensitive labels are excluded.
+This is not arbitrary form reconstruction or a way to complete source workflows.

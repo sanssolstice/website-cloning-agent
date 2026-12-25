@@ -112,7 +112,7 @@ test("semantic collection records enable independent composable navigation",()=>
  const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
  const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
  assert.equal(spec.profile,"content");
- assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true,conversions:[]});
+ assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[]});
  assert.equal(spec.content.headings.length,9);
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
@@ -260,4 +260,14 @@ test("model failure reasons are bounded and obvious URL/email/credential labels 
  }
  const timed=await planReconstruction(evidence,{env,budget:createModelBudget(),fetchImpl:async()=>{throw new DOMException("private timeout details","TimeoutError")}});
  assert.equal(timed.planning.reason,"timeout");
+});
+
+test("checklist capability requires multiple bounded nonsensitive labels and ignores imported completion state",()=>{
+ const base={url:"https://guide.example/checklist",title:"Field checklist",headings:["Field checklist"]};
+ const spec=inferSpec({...base,checklist:["Pack notebook","Fill water bottle","Pack notebook","Accept terms","email@example.com","<script>alert(1)</script>"],checked:["Pack notebook"]});
+ assert.deepEqual(spec.extensions.checklist,["Pack notebook","Fill water bottle"]);
+ assert.equal(spec.capabilities.find(x=>x.id==="checklist").basis,"observed-signal");
+ assert.deepEqual(inferSpec({...base,checklist:["Pack notebook"]}).extensions.checklist,[]);
+ assert.deepEqual(inferSpec({...base,title:"Account checklist",checklist:["A","B"]}).extensions.checklist,[]);
+ assert(!JSON.stringify(spec).includes("checked"));
 });
