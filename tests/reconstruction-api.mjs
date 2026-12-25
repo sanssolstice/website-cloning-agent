@@ -124,12 +124,26 @@ try {
      const transferred=page.waitForEvent("download");await download.click();
      const file=join(temp,"standalone.html");await (await transferred).saveAs(file);
      const local=await context.newPage();await local.goto(pathToFileURL(file).href);
-     await local.getByRole("button",{name:"Save",exact:true}).first().click();
-     await local.getByRole("button",{name:"Saved",exact:true}).click();
+     if(process.env.RECON_EXPECT_TODO==="1"){
+      assert.equal(await local.locator("article").count(),0,"Task list must start without imported or synthetic tasks");
+      for(const title of ["Review notes","Make tea"]){await local.getByLabel("New task").fill(title);await local.getByRole("button",{name:"Add task"}).click();}
+      await local.getByRole("checkbox",{name:"Complete task: Review notes"}).check();
+      await local.getByRole("button",{name:"Completed tasks",exact:true}).click();
+      assert.deepEqual(await local.locator("article h3").allTextContents(),["Review notes"]);
+      await local.reload();
+      assert(await local.getByRole("checkbox",{name:"Complete task: Review notes"}).isChecked());
+      await local.getByRole("button",{name:"Clear completed"}).click();
+      assert.deepEqual(await local.locator("article h3").allTextContents(),["Make tea"]);
+      await local.reload();assert.deepEqual(await local.locator("article h3").allTextContents(),["Make tea"]);
+      console.log("PASS: public task app reconstructed as independent offline task list; creation, completion, filtering, deletion and reload verified");
+     }else{
+      await local.getByRole("button",{name:"Save",exact:true}).first().click();
+      await local.getByRole("button",{name:"Saved",exact:true}).click();
      assert.equal(await local.locator("article").count(),1);
      await local.reload();await local.getByRole("button",{name:"Saved",exact:true}).click();
      assert.equal(await local.locator("article").count(),1);
      console.log("PASS: downloaded HTML runs offline and saved items persist across reload");
+     }
     }finally{await context.close();await rm(temp,{recursive:true,force:true});}
    }
    console.log("PASS: public URL returned preview; source parity requires separate verification");

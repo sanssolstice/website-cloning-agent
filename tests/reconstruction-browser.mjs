@@ -244,3 +244,25 @@ assert(mixedReport.checks.find(x=>x.name==="Checklist progress calculation")?.pa
 assert(mixedReport.checks.find(x=>x.name==="Standard distance conversion")?.passed);
 assert(mixedReport.checks.find(x=>x.name==="Expandable demo help")?.passed);
 console.log("PASS: mock model actually changes order of evidence-supported workflows; all composed interactions still work");
+
+const taskEvidence=await observeHtml('<title>Weekly todos</title><main><h1>Todos</h1><input placeholder="New task" value="PRIVATE_VALUE"><input type="password" placeholder="New task" value="PRIVATE_PASSWORD"><ul></ul><script>document.title="Changed"</script></main>',"https://fixture.example/todos");
+assert.equal(taskEvidence.taskEntry,true);assert(!JSON.stringify(taskEvidence).includes("PRIVATE_VALUE"));assert(!JSON.stringify(taskEvidence).includes("PRIVATE_PASSWORD"));
+const taskResult=renderStandalone(taskEvidence);
+assert.equal(taskResult.spec.profile,"workspace");assert.equal(taskResult.spec.extensions.taskList,true);
+const taskReport=await verifyStandalone(taskResult);
+assert.equal(taskReport.status,"local-checks-passed",JSON.stringify(taskReport));
+assert(taskReport.checks.find(x=>x.name==="Active task filter")?.passed);
+assert(taskReport.checks.find(x=>x.name==="Clear completed local tasks")?.passed);
+const taskDir=await mkdtemp(join(tmpdir(),"recon-task-list-")),taskFile=join(taskDir,"Task list.html");
+await writeFile(taskFile,taskResult.html);
+const taskBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const ctx=await taskBrowser.newContext({offline:true,viewport:{width:390,height:844}});
+ const p=await ctx.newPage();await p.goto(pathToFileURL(taskFile).href);
+ assert.equal(await p.locator("article").count(),0);
+ await p.getByLabel("New task").fill("Read chapter");await p.getByRole("button",{name:"Add task"}).click();
+ await p.getByRole("checkbox",{name:"Complete task: Read chapter"}).check();await p.reload();
+ assert(await p.getByRole("checkbox",{name:"Complete task: Read chapter"}).isChecked());
+ await p.getByRole("button",{name:"Clear completed"}).click();await p.reload();assert.equal(await p.locator("article").count(),0);
+}finally{await taskBrowser.close();await rm(taskDir,{recursive:true,force:true});}
+console.log("PASS: visible task-entry recognition, local empty list, completion filters, bulk actions, and offline state");

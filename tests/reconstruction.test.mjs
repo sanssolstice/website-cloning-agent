@@ -112,7 +112,7 @@ test("semantic collection records enable independent composable navigation",()=>
  const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
  const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
  assert.equal(spec.profile,"content");
- assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[]});
+ assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false});
  assert.equal(spec.content.headings.length,9);
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
@@ -293,4 +293,13 @@ test("model orders all grounded workflows without inventing or omitting modules"
  assert.deepEqual(renderStandalone(evidence,plan).spec.workflowOrder,decision.workflowOrder);
  const rejected=await planReconstruction(evidence,{env,budget:createModelBudget(),fetchImpl:async()=>Response.json({choices:[{message:{content:JSON.stringify({...decision,workflowOrder:["login"]})}}]})});
  assert.equal(rejected.planning.reason,"invalid-plan");assert.deepEqual(rejected.workflowOrder,base.workflowOrder);
+});
+
+test("task-entry evidence selects an empty task list only for an observed workspace",()=>{
+ const evidence={url:"https://fixture.example/whatever",title:"Personal todos",headings:["Todos"],taskEntry:true};
+ const s=inferSpec(evidence);
+ assert.equal(s.profile,"workspace");assert.equal(s.extensions.taskList,true);assert.equal(s.layout,"list");
+ assert.equal(inferSpec({...evidence,taskEntry:false}).extensions.taskList,false);
+ assert.equal(inferSpec({...evidence,title:"Reference",headings:["Welcome"]}).extensions.taskList,false);
+ assert(modelEvidence(evidence).includes("New task entry"));
 });

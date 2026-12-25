@@ -121,3 +121,14 @@ reopening an offline file works without submitting anything to the source.
 Only short labels are observed; hidden/disabled fields, values, initial checked
 states, account/consent/payment contexts and obvious sensitive labels are excluded.
 This is not arbitrary form reconstruction or a way to complete source workflows.
+
+When a visible public task-entry control and workspace labels are both present,
+the workspace renderer starts with an empty task list rather than invented
+source data. It supports completion toggles, active/completed views, bulk
+completion and clearing completed tasks, with offline browser persistence.
+Only recognized task-entry labels are detected; text input values and password
+fields are not copied. The new live regression targets the open educational
+[TodoMVC Closure example](https://todomvc.com/examples/closure/) independently
+of the scraping sandboxes. It requires URL-to-export plus actual offline task
+creation, completion, filtering, deletion and reload. Read the CI result before
+claiming it passed; it is not a reproduction of TodoMVC's code or backend.
