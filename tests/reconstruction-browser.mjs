@@ -36,7 +36,7 @@ try {
 }finally{await browser.close();await new Promise(r=>server.close(r));}
 // Exercise actual capture -> plan -> export on independent static fixtures, not just prebuilt evidence.
 const {observeHtml}=await import("../lib/reconstruction/capture.mjs");
-const {planReconstruction}=await import("../lib/reconstruction/model.mjs");
+const {planReconstruction,createModelBudget}=await import("../lib/reconstruction/model.mjs");
 if(process.env.CHROMIUM_PATH&&!process.env.RECON_CHROMIUM_PATH)process.env.RECON_CHROMIUM_PATH=process.env.CHROMIUM_PATH;
 const source='<html><head><title>Independent reading catalog</title></head><body style="color:rgb(25,25,25);background:#eef1f4"><main style="display:grid"><h1>Field notes</h1><section><h2>Bird watching</h2><button style="background:#face01">Save</button></section><section style="display:none"><h2>Hidden task boards</h2></section><script>document.title="INJECTED";</script></main></body></html>';
 const captured=await observeHtml(source,"https://reading.example/notes");
@@ -229,3 +229,18 @@ try{
  assert.equal(await p.getByLabel("Checklist progress").textContent(),"0 of 3 completed");
 }finally{await checklistBrowser.close();await rm(checklistDir,{recursive:true,force:true});}
 console.log("PASS: explicit visible checklist evidence, no imported source state, progress, reset, offline persistence and reordering; account and unrelated controls excluded");
+
+const mixed=await observeHtml('<title>Field preparation checklist</title><main><h1>Field preparation checklist</h1><fieldset><legend>Checklist</legend><label><input type="checkbox">Pack notebook</label><label><input type="checkbox">Fill water bottle</label></fieldset><h2>Distance converter</h2><h3>Kilometres to miles</h3><button>Convert</button><h2>FAQ</h2></main>',"https://fixture.example/mixed");
+const mixedDefault=renderStandalone(mixed);
+assert.deepEqual(mixedDefault.spec.workflowOrder,["checklist","collection","conversion","help"]);
+const modelPlan=await planReconstruction(mixed,{env:{RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock"},budget:createModelBudget(),fetchImpl:async()=>Response.json({choices:[{message:{content:JSON.stringify({profile:"content",layout:"list",evidenceIndices:[0],workflowOrder:["conversion","help","collection","checklist"]})}}]})});
+assert.equal(modelPlan.planning.mode,"model-assisted");
+const mixedResult=renderStandalone(mixed,modelPlan);
+assert.deepEqual(mixedResult.spec.workflowOrder,["conversion","help","collection","checklist"]);
+const mixedReport=await verifyStandalone(mixedResult);
+assert.equal(mixedReport.status,"local-checks-passed",JSON.stringify(mixedReport));
+assert(mixedReport.checks.find(x=>x.name==="Planned workflow order rendered")?.passed);
+assert(mixedReport.checks.find(x=>x.name==="Checklist progress calculation")?.passed);
+assert(mixedReport.checks.find(x=>x.name==="Standard distance conversion")?.passed);
+assert(mixedReport.checks.find(x=>x.name==="Expandable demo help")?.passed);
+console.log("PASS: mock model actually changes order of evidence-supported workflows; all composed interactions still work");

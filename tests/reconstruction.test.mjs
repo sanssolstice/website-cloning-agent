@@ -271,3 +271,26 @@ test("checklist capability requires multiple bounded nonsensitive labels and ign
  assert.deepEqual(inferSpec({...base,title:"Account checklist",checklist:["A","B"]}).extensions.checklist,[]);
  assert(!JSON.stringify(spec).includes("checked"));
 });
+
+test("model orders all grounded workflows without inventing or omitting modules",async()=>{
+ const evidence={url:"https://fixture.example/tools",title:"Travel preparation checklist",headings:["Packing checklist","Distance converter","Kilometres to miles","FAQ"],controls:["Convert"],checklist:["Pack notebook","Fill water bottle"]};
+ const base=await planReconstruction(evidence,{env:{}});
+ assert.deepEqual(base.workflowOrder,["checklist","collection","conversion","help"]);
+ const signals=modelEvidence(evidence),decision={profile:"content",layout:"list",evidenceIndices:[0],workflowOrder:["conversion","help","collection","checklist"]};
+ assert.deepEqual(validateModelDecision(decision,signals,base.workflowOrder).workflowOrder,decision.workflowOrder);
+ for(const order of [[],["collection"],["collection","conversion","help","login"],["collection","collection","help","checklist"],undefined]){
+  assert.throws(()=>validateModelDecision({...decision,workflowOrder:order},signals,base.workflowOrder));
+ }
+ const env={RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock"};
+ const fake=async(_url,request)=>{
+  const input=JSON.parse(JSON.parse(request.body).messages[1].content);
+  assert.deepEqual(input.availableWorkflows,[...base.workflowOrder].sort());
+  assert(!JSON.stringify(input).includes("fixture.example"));
+  return Response.json({choices:[{message:{content:JSON.stringify(decision)}}]});
+ };
+ const plan=await planReconstruction(evidence,{env,budget:createModelBudget(),fetchImpl:fake});
+ assert.equal(plan.planning.mode,"model-assisted");
+ assert.deepEqual(renderStandalone(evidence,plan).spec.workflowOrder,decision.workflowOrder);
+ const rejected=await planReconstruction(evidence,{env,budget:createModelBudget(),fetchImpl:async()=>Response.json({choices:[{message:{content:JSON.stringify({...decision,workflowOrder:["login"]})}}]})});
+ assert.equal(rejected.planning.reason,"invalid-plan");assert.deepEqual(rejected.workflowOrder,base.workflowOrder);
+});
