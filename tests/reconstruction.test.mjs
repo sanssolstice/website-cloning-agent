@@ -303,3 +303,10 @@ test("task-entry evidence selects an empty task list only for an observed worksp
  assert.equal(inferSpec({...evidence,title:"Reference",headings:["Welcome"]}).extensions.taskList,false);
  assert(modelEvidence(evidence).includes("New task entry"));
 });
+
+test("collection geometry accepts bounded observed counts only",()=>{
+ const input={url:"https://example.com",title:"Reading",records:[{label:"A"},{label:"B"},{label:"C"}],collectionGeometry:{desktop:{columns:3,items:3},mobile:{columns:90,items:3}}};
+ const spec=inferSpec(input);assert.equal(spec.layout,"grid");assert.deepEqual(spec.collectionColumns,{desktop:3,mobile:null});assert.deepEqual(spec.collectionReference,{desktop:3,mobile:null});
+ const invalid=inferSpec({...input,collectionGeometry:{desktop:{columns:"3",items:3},mobile:{columns:1,items:2}}});
+ assert.deepEqual(invalid.collectionReference,{desktop:null,mobile:null});
+});

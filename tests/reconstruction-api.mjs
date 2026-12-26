@@ -27,7 +27,7 @@ try {
  }
  // The snapshot path has an explicit opt-in, bounded body and no source fetch.
  const snapshotURL="https://does-not-exist.invalid/library";
- const snapHTML='<title>Rendered library</title><main><h1>Public library</h1><article><h2>Alpha</h2></article><article><h2>Beta</h2></article><fieldset><legend>Reading checklist</legend><label><input type="checkbox" checked value="PRIVATE_PRESET">Read introduction</label><label><input type="checkbox">Review index</label></fieldset></main><script>document.title="INJECTED";</script><img src="https://does-not-exist.invalid/pixel" alt="Demo">';
+ const snapHTML='<title>Rendered library</title><main><h1>Public library</h1><article><h2>Alpha</h2></article><article><h2>Beta</h2></article><article><h2>Gamma</h2></article><fieldset><legend>Reading checklist</legend><label><input type="checkbox" checked value="PRIVATE_PRESET">Read introduction</label><label><input type="checkbox">Review index</label></fieldset></main><script>document.title="INJECTED";</script><img src="https://does-not-exist.invalid/pixel" alt="Demo">';
  const postSnapshot=(body)=>fetch(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json","X-Recon-Input":"snapshot"},body:JSON.stringify(body)});
  for(const bad of [{url:snapshotURL,snapshot:snapHTML},{url:snapshotURL,snapshot:"",permissionConfirmed:true},{url:snapshotURL,snapshot:"x".repeat(512*1024+1),permissionConfirmed:true},{url:snapshotURL,snapshot:snapHTML,permissionConfirmed:true,modelEndpoint:"http://localhost"}]){
    const response=await postSnapshot(bad);assert.equal(response.status,400);
@@ -54,6 +54,8 @@ try {
   await page.getByRole("button",{name:"Reconstruct",exact:true}).click();
   await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).waitFor({timeout:60000});
   assert(await page.getByRole("heading",{name:"Measured typography comparison"}).isVisible());
+  assert(await page.getByRole("heading",{name:"Measured collection layout"}).isVisible());
+  assert(await page.getByText("Desktop collection: 1 → 1", {exact:false}).isVisible());
   assert(await page.getByText("Provided snapshot: no live source requests or model calls. Original interactions remain unverified.",{exact:true}).isVisible());
   // Transfer the real downloaded file into a new offline Chromium session.
   // The destination includes spaces and non-ASCII characters, including on Windows.
@@ -115,6 +117,12 @@ try {
     console.log("PASS: operator-disabled rendering explicitly falls back to static evidence on a live client shell");
    }else assert(await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).isVisible(),detail);
    if(process.env.RECON_REQUIRE_STYLES==="1")assert(await page.getByText(/Visual adaptation:.*[12] linked source stylesheet/).isVisible(),"No stylesheet observed");
+   if(process.env.RECON_REQUIRE_COLLECTION==="1"){
+    assert(await page.getByRole("heading",{name:"Measured collection layout"}).isVisible(),"No collection geometry observation");
+    assert(await page.getByText("Desktop collection: 1 → 1",{exact:false}).isVisible(),"Desktop row count did not match");
+    assert(await page.getByText("Mobile collection: 1 → 1",{exact:false}).isVisible(),"Mobile row count did not match");
+    console.log("PASS: measured live source and independent generated collection columns at desktop and mobile");
+   }
    if(process.env.RECON_REQUIRE_ROUTES==="1"){assert(await page.getByText("Observed page navigation",{exact:false}).isVisible(),"No observed-route verification");assert(await page.getByText("Return from observed page",{exact:false}).isVisible());}
    if(process.env.RECON_SMOKE_PROFILE)assert(await page.getByRole("heading",{name:new RegExp(" · "+process.env.RECON_SMOKE_PROFILE+" prototype$")}).isVisible(),"Incorrect profile for smoke site");
    if(process.env.RECON_EXPECT_SHELL!=="1"){

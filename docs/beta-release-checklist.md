@@ -16,6 +16,7 @@ limitations. A new commit is not verified by CI from an older commit.
 | Real URL workflow | Public designated sandbox from URL to verified preview, downloaded HTML and offline interaction; record each tested site, not a blanket claim |
 | Unseen composition | Multiple distinct permissioned source structures and profile families, without relying on domain names; record wrong classifications and failures |
 | Dynamic sources | Explicit default static limitation and opt-in isolated worker checks, including actual live client-rendered evidence recovery; unsupported API/module flows reported |
+| Visual fidelity | Measure source and output typography and first-row semantic collection counts on desktop/mobile; report mismatches, missing evidence and layout bounds instead of pixel-parity claims |
 | Functional checks | Actual local state changes, search, CRUD or applicable controls, offline file reload persistence; no outgoing source requests |
 | Portability | Transfer the downloaded file to a fresh browser with no network and no source cache, including a path with spaces/non-ASCII text; desktop/mobile width |
 | Model | Deterministic and mock-provider fallback/limits tested; real provider inference must be labeled unverified until an authorized benchmark is run |

@@ -266,3 +266,16 @@ try{
  await p.getByRole("button",{name:"Clear completed"}).click();await p.reload();assert.equal(await p.locator("article").count(),0);
 }finally{await taskBrowser.close();await rm(taskDir,{recursive:true,force:true});}
 console.log("PASS: visible task-entry recognition, local empty list, completion filters, bulk actions, and offline state");
+
+// Responsive geometry is measured from actual source rectangles, including flex.
+const gridSource=await observeHtml('<title>Field guide</title><style>main{width:100%}.items{display:flex;flex-wrap:wrap;gap:8px}.items article{width:calc((100% - 16px)/3)}@media(max-width:600px){.items article{width:calc((100% - 8px)/2)}}</style><main><h1>Field guide</h1><div class="items">'+["Alpha","Beta","Gamma","Delta","Epsilon","Zeta"].map(x=>'<article><h2>'+x+'</h2></article>').join("")+'</div></main>',"https://guide.example/");
+assert.deepEqual(gridSource.collectionGeometry,{desktop:{columns:3,items:6},mobile:{columns:2,items:6}});
+const gridPlan=await planReconstruction(gridSource,{env:{}});
+const gridResult=await verifyStandalone(renderStandalone(gridSource,gridPlan));
+assert.equal(gridResult.status,"local-checks-passed",JSON.stringify(gridResult));
+assert.deepEqual(gridResult.collectionAudit,[{label:"Desktop collection",source:3,output:3,status:"match"},{label:"Mobile collection",source:2,output:2,status:"match"}]);
+const forcedList=await verifyStandalone(renderStandalone(gridSource,{profile:"content",layout:"list"}));
+assert(forcedList.collectionAudit.every(x=>x.status==="different"&&x.output===1));
+const sortedTasks=await verifyStandalone(renderStandalone({url:"https://tasks.example/",title:"Todos",headings:["Tasks"],controls:["Sort"],taskEntry:true}));
+assert.equal(sortedTasks.status,"local-checks-passed",JSON.stringify(sortedTasks));
+console.log("PASS: measured flex collection adapts at desktop/mobile, explicit layout mismatch, empty task list sorting");
