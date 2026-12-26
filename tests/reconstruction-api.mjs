@@ -141,6 +141,26 @@ try {
      const transferred=page.waitForEvent("download");await download.click();
      const file=join(temp,"standalone.html");await (await transferred).saveAs(file);
      const local=await context.newPage();await local.goto(pathToFileURL(file).href);
+     if(process.env.RECON_EXPECT_CATALOG==="1"){
+      assert(await page.getByText("Desktop collection: 4 → 4",{exact:false}).isVisible(),"Live desktop catalog column count differs");
+      assert(await page.getByText("Mobile collection: 2 → 2",{exact:false}).isVisible(),"Live mobile catalog column count differs");
+      const localSpec=JSON.parse(await local.locator("#spec").textContent());
+      assert(localSpec.content.records.length>=10,"Live catalog cards were not observed");
+      const product=localSpec.content.records.find(x=>x.label.startsWith("A Light in the"));
+      assert(product,"Known public demo book label missing");
+      assert(await local.getByText(/All prices are synthetic demo prices/).isVisible());
+      await local.getByLabel("Search").fill(product.label);
+      const card=local.locator("article").filter({has:local.getByRole("heading",{name:product.label,exact:true})});
+      await card.getByRole("button",{name:"Open details"}).click();
+      await local.getByRole("button",{name:"Add to cart"}).click();
+      await local.reload();await local.getByRole("button",{name:"Cart (1)",exact:true}).click();
+      assert(await local.getByRole("heading",{name:product.label,exact:true}).isVisible());
+      assert(await local.getByText("Cart subtotal · $"+product.demoPrice).isVisible());
+      await local.getByRole("button",{name:"Place demo order"}).click();
+      assert(await local.getByText("Demo order 1 saved locally. No payment made.").isVisible());
+      await local.getByRole("button",{name:"Browse",exact:true}).click();
+      console.log("PASS: actual public catalog label through direct URL, search/detail, offline cart reload and simulated order");
+     }
      if(process.env.RECON_EXPECT_TABS==="1"){
       const tabs=local.getByRole("tablist",{name:"Observed tabs"}).getByRole("tab");
       assert(await tabs.count()>=3);

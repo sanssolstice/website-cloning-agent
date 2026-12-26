@@ -40,6 +40,7 @@ jobs:
         env:
           RECON_SMOKE_URL: https://books.toscrape.com/
           RECON_SMOKE_PROFILE: commerce
+          RECON_EXPECT_CATALOG: "1"
           RECON_REQUIRE_ROUTES: "1"
           RECON_REQUIRE_STYLES: "1"
       - name: Public URL smoke (quote sandbox)
@@ -121,5 +122,6 @@ jobs:
         env:
           RECON_SMOKE_URL: https://books.toscrape.com/
           RECON_SMOKE_PROFILE: commerce
+          RECON_EXPECT_CATALOG: "1"
           RECON_REQUIRE_ROUTES: "1"
           RECON_REQUIRE_STYLES: "1"

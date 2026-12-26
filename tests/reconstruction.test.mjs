@@ -377,3 +377,14 @@ test("single-case model benchmark calls only the selected synthetic fixture",asy
   assert.equal(JSON.parse(baseline.stdout.trim().split(/\n/).at(-1)).attempted,0);assert.equal(requests.length,1);
  }finally{await new Promise(r=>{server.closeAllConnections();server.close(r);});}
 });
+
+test("commerce imports only explicitly observed product labels with stable synthetic prices",()=>{
+ const e={url:"https://shop.example/",title:"Product catalog",records:[{label:"Unrelated article"}],productRecords:[{label:"Field journal",group:"Paper",price:987},{label:"Desk clock",group:"Objects",price:654}]};
+ const s=inferSpec(e);
+ assert.equal(s.profile,"commerce");assert.equal(s.extensions.detailView,true);
+ assert.deepEqual(s.content.records.map(r=>r.label),["Field journal","Desk clock"]);
+ assert(s.content.records.every(r=>r.demoPrice>=10&&r.demoPrice<=90&&!Object.hasOwn(r,"price")));
+ const reordered=inferSpec({...e,productRecords:[...e.productRecords].reverse()});
+ assert.equal(reordered.content.records[1].demoPrice,s.content.records[0].demoPrice);
+ assert.equal(inferSpec({...e,productRecords:[]}).content.records.length,0);
+});

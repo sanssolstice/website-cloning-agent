@@ -30,7 +30,7 @@ For reproducible no-key walkthroughs and their independent CI evidence, see [ver
 | Family | Independent local interactions | Not provided |
 | --- | --- | --- |
 | Music | Original synthetic audio, playback/seek, track search, playlist management, playlist-aware next/previous, shuffle/repeat, favorites | Source songs/catalog/license, accounts, private APIs |
-| Commerce | Sample catalog, filtering, cart, quantity, simulated demo order | Real checkout, payment, inventory |
+| Commerce | Observed product labels where explicit per-card evidence exists, otherwise sample catalog; search, filters, details, cart, quantity, simulated demo order | Source prices, real checkout, payment, inventory |
 | Workspace | Task create/edit/delete, status changes, search, saved items | Source team accounts, remote persistence |
 | Analytics | Synthetic metric totals, date range calculations, search, local chart | Actual account metrics, live analytics APIs |
 | Content | Captured heading navigation/search, bookmarks | Unobserved article pages, arbitrary source code |

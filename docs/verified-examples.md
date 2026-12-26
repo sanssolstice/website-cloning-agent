@@ -15,13 +15,13 @@ code, protected media, user accounts or exact backend behavior.
 
 | Public example | Expected independent functionality | Important limitation |
 | --- | --- | --- |
-| [Books to Scrape](https://books.toscrape.com/) | Browse demo catalog, add an item to cart, place simulated order, save an item offline | Synthetic items and prices; not the original inventory or checkout |
+| [Books to Scrape](https://books.toscrape.com/) | Browse demo catalog, add an item to cart, place simulated order, save an item offline | Synthetic items and prices at this checkpoint; not original inventory or checkout |
 | [Quotes to Scrape](https://quotes.toscrape.com/) | Browse author-label records, search, local saved list, pagination, detail outlines and observed navigation | No quote bodies; local data and layout are approximate |
 | [TodoMVC](https://todomvc.com/examples/closure/) | Empty task list; create two tasks, complete one, filter completed, clear completed, reload | No source task data or source script parity |
 | [W3C ARIA tabs example](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/examples/tabs-manual/) | Click an observed tab, use Home and Left/Right arrow keys, verify one local panel is selected | Public tab labels only; independent automatic activation and placeholder panels, not original panel content |
 | [JavaScript Quotes sandbox](https://quotes.toscrape.com/js/) | Default capture reports limited source coverage; experimental Linux worker can recover additional author labels with separate permission | Default static mode cannot run source scripts; isolated worker is opt-in and cannot fetch arbitrary APIs or assets |
 
-Verification checkpoint: [GitHub Actions run 51916805111](https://github.com/sanssolstice/website-cloning-agent/actions/runs/51916805111)
+Historical verification checkpoint: [GitHub Actions run 51916805111](https://github.com/sanssolstice/website-cloning-agent/actions/runs/51916805111)
 on commit `f32d5c254fa385c7a47bc2eaba868494723fbe1b` passed the
 Linux and Windows regression jobs plus the restricted renderer job, including
 the live URL tests for the above examples. Subsequent changes require their

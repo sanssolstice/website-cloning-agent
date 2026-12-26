@@ -291,3 +291,30 @@ const tabReport=await verifyStandalone(tabExport);assert.equal(tabReport.status,
 const invalidTabs=await observeHtml(tabMarkup.replace("Examples</button>","Account</button>"),"https://tabs.example/");
 assert.deepEqual(invalidTabs.tabs,[]);assert.equal(invalidTabs.interfaceLimits.unmappedTabGroups,1);
 console.log("PASS: source ARIA tab recognition, accessible click and keyboard switching, sensitive groups excluded, missing source behaviors explicitly reported");
+
+const productMarkup='<title>Independent product catalog</title><main><h1>Products</h1>'+["Paper","Objects"].map((group,g)=>'<section><h2>'+group+'</h2>'+Array.from({length:4},(_,i)=>'<article><h3>'+group+' item '+(i+1)+'</h3><p>SECRET_PRICE_'+g+i+'</p><button>Add to basket</button></article>').join("")+'</section>').join("")+'<article><h3>Unrelated guide</h3><button>Read more</button></article></main>';
+const productEvidence=await observeHtml(productMarkup,"https://shop.example/");
+assert.equal(productEvidence.productRecords.length,8);assert(!productEvidence.productRecords.some(r=>r.label==="Unrelated guide"));
+const productResult=renderStandalone(productEvidence);
+assert(productResult.spec.extensions.paginated);assert(productResult.spec.extensions.detailView);assert(!productResult.html.includes("SECRET_PRICE"));
+const productReport=await verifyStandalone(productResult);assert.equal(productReport.status,"local-checks-passed",JSON.stringify(productReport));
+const productDir=await mkdtemp(join(tmpdir(),"recon-product-")),productFile=join(productDir,"Catalog.html");
+await writeFile(productFile,productResult.html);
+const productBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const ctx=await productBrowser.newContext({offline:true,viewport:{width:390,height:844}});
+ const p=await ctx.newPage();await p.goto(pathToFileURL(productFile).href);
+ await p.getByRole("button",{name:"Objects",exact:true}).click();
+ assert.equal(await p.locator("article h3").count(),4);assert((await p.locator("article h3").allTextContents()).every(x=>x.startsWith("Objects")));
+ const title="Objects item 1",price=productResult.spec.content.records.find(r=>r.label===title).demoPrice;
+ await p.locator("article").filter({has:p.getByRole("heading",{name:title,exact:true})}).getByRole("button",{name:"Open details"}).click();
+ await p.getByRole("button",{name:"Add to cart"}).click();await p.getByRole("button",{name:"Add to cart"}).click();
+ await p.reload();await p.getByRole("button",{name:"Cart (2)",exact:true}).click();
+ assert(await p.getByRole("heading",{name:title,exact:true}).isVisible());assert(await p.getByText("Cart subtotal · $"+price*2).isVisible());
+ // A later capture may remove a product. Do not retain orphaned cart counts.
+ const changed=renderStandalone({...productEvidence,productRecords:productEvidence.productRecords.filter(r=>r.label!==title).reverse()});
+ await writeFile(productFile,changed.html);await p.reload();
+ assert(await p.getByRole("button",{name:"Cart (0)",exact:true}).isVisible());
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+}finally{await productBrowser.close();await rm(productDir,{recursive:true,force:true});}
+console.log("PASS: evidence-grounded product labels, synthetic prices, category filters, local detail/cart, quantity and changed-catalog persistence");
