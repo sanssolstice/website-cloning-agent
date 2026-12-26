@@ -3,7 +3,8 @@ import { spawn } from "node:child_process";
 import { chromium } from "playwright";
 import { createServer } from "node:net";
 import { request as httpRequest } from "node:http";
-import {mkdtemp,rm, mkdir, readFile} from "node:fs/promises";
+import {mkdtemp,rm, mkdir, readFile,writeFile} from "node:fs/promises";
+import {unzipSync,strFromU8} from "fflate";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
@@ -103,6 +104,41 @@ try {
    assert.deepEqual(outgoing,[]);
    console.log("PASS: actual snapshot download transferred to separate offline browser, mobile search and checklist reload persistence, Unicode/spaced path, no outbound HTTP(S)");
   }finally{await offline.close();await rm(exportDir,{recursive:true,force:true});}
+  // Transfer the actual editable ZIP and run its own dependency-free server
+  // from a new directory, not the application's preview or server.
+  const projectDir=await mkdtemp(join(tmpdir(),"recon-editable-"));
+  let projectServer,projectStopped;
+  try{
+   const downloaded=page.waitForEvent("download");await page.getByRole("button",{name:"Download editable project ZIP"}).click();
+   const archive=join(projectDir,"project.zip");await (await downloaded).saveAs(archive);
+   const files=unzipSync(new Uint8Array(await readFile(archive)));
+   assert.deepEqual(Object.keys(files).sort(),["README.md","app.js","data.js","index.html","server.mjs","styles.css"]);
+   for(const [name,bytes] of Object.entries(files)){assert(!strFromU8(bytes).includes("PRIVATE_FORM_VALUE"));await writeFile(join(projectDir,name),bytes);}
+   const portProbe=createServer();await new Promise(r=>portProbe.listen(0,"127.0.0.1",r));const projectPort=portProbe.address().port;await new Promise(r=>portProbe.close(r));
+   const projectOrigin="http://127.0.0.1:"+projectPort;
+   projectServer=spawn(process.execPath,[join(projectDir,"server.mjs"),String(projectPort)],{cwd:projectDir,stdio:"ignore"});
+   projectStopped=new Promise(r=>projectServer.once("close",r));
+   let ready=false;for(let i=0;i<100;i++){try{ready=(await fetch(projectOrigin)).ok;if(ready)break;}catch{}await new Promise(r=>setTimeout(r,80));}
+   assert(ready,"Exported project server failed to start");
+   for(const path of ["/server.mjs","/README.md","/project.zip","/../package.json"])assert.equal((await fetch(projectOrigin+path)).status,404);
+   assert.equal((await fetch(projectOrigin,{method:"POST"})).status,405);
+   const projectContext=await browser.newContext({viewport:{width:390,height:844}});
+   try{
+    const external=[],errors=[];
+    await projectContext.route("**/*",route=>{if(route.request().url().startsWith(projectOrigin+"/"))return route.continue();external.push(route.request().url());return route.abort();});
+    const editable=await projectContext.newPage();editable.on("pageerror",err=>errors.push(err.message));
+    await editable.goto(projectOrigin);await editable.getByLabel("Search").fill("Beta");
+    await editable.getByRole("button",{name:"Save",exact:true}).click();await editable.reload();
+    await editable.getByRole("button",{name:"Saved",exact:true}).click();assert(await editable.getByRole("heading",{name:"Beta",exact:true}).isVisible());
+    // Modify the actual generated data file, then reload and exercise the changed app.
+    const data=join(projectDir,"data.js");await writeFile(data,(await readFile(data,"utf8")).replaceAll('"Beta"','"Edited Beta"'));
+    await editable.reload();await editable.getByLabel("Search").fill("Edited Beta");
+    assert(await editable.getByRole("heading",{name:"Edited Beta",exact:true}).isVisible());
+    assert(await editable.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+   }finally{await projectContext.close();}
+   console.log("PASS: editable ZIP downloaded, extracted, dependency-free server, allowlisted paths, working local interactions and editable data");
+  }finally{if(projectServer?.exitCode===null)projectServer.kill("SIGTERM");if(projectStopped)await projectStopped;await rm(projectDir,{recursive:true,force:true});}
   await page.getByRole("button",{name:"Use URL only instead"}).click();
   assert.equal(await page.getByLabel("Rendered HTML file (512 KiB max)").inputValue(),"");
   console.log("PASS: production dashboard snapshot upload, consent, result and reset");
@@ -148,6 +184,12 @@ try {
       assert(localSpec.content.records.length>=10,"Live catalog cards were not observed");
       const product=localSpec.content.records.find(x=>x.label.startsWith("A Light in the"));
       assert(product,"Known public demo book label missing");
+      const liveProjectTransfer=page.waitForEvent("download");await page.getByRole("button",{name:"Download editable project ZIP"}).click();
+      const liveProjectFile=join(temp,"catalog-project.zip");await (await liveProjectTransfer).saveAs(liveProjectFile);
+      const liveProject=unzipSync(new Uint8Array(await readFile(liveProjectFile)));
+      assert.deepEqual(Object.keys(liveProject).sort(),["README.md","app.js","data.js","index.html","server.mjs","styles.css"]);
+      assert(strFromU8(liveProject["data.js"]).includes(product.label),"Live catalog label missing from editable project");
+
       assert(await local.getByText(/All prices are synthetic demo prices/).isVisible());
       await local.getByLabel("Search").fill(product.label);
       const card=local.locator("article").filter({has:local.getByRole("heading",{name:product.label,exact:true})});

@@ -18,7 +18,7 @@ limitations. A new commit is not verified by CI from an older commit.
 | Dynamic sources | Explicit default static limitation and opt-in isolated worker checks, including actual live client-rendered evidence recovery; unsupported API/module flows reported |
 | Visual fidelity | Measure source and output typography and first-row semantic collection counts on desktop/mobile; report mismatches, missing evidence and layout bounds instead of pixel-parity claims |
 | Functional checks | Actual local state changes, search, CRUD or applicable controls, offline file reload persistence; no outgoing source requests |
-| Portability | Transfer the downloaded file to a fresh browser with no network and no source cache, including a path with spaces/non-ASCII text; desktop/mobile width |
+| Portability | Transfer the downloaded file to a fresh browser with no network and no source cache, including a path with spaces/non-ASCII text; desktop/mobile width. Download/extract editable project ZIP on Windows/Linux, run its local server, edit data and verify behavior |
 | Model | Deterministic and mock-provider fallback/limits tested; real provider inference must be labeled unverified until an authorized benchmark is run |
 | Failure/security | Private/invalid addresses, invalid or oversize payload, unsafe redirect/resource restrictions, loopback Host and origin checks, timeout/error handling; no credentials or protected media in exports |
 | Documentation | Working commands, no-key workflow, limits, support matrix, troubleshooting; known failures explained |

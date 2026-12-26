@@ -388,3 +388,14 @@ test("commerce imports only explicitly observed product labels with stable synth
  assert.equal(reordered.content.records[1].demoPrice,s.content.records[0].demoPrice);
  assert.equal(inferSpec({...e,productRecords:[]}).content.records.length,0);
 });
+
+test("editable project uses fixed safe filenames and controlled runtime without copying source markup",()=>{
+ const source={url:"https://sample.example/page?key=SECRET",title:"Reference",headings:["<script>alert(99)</script>","Alpha"],rawHtml:"PRIVATE_SOURCE_HTML",rawScript:"PRIVATE_SOURCE_SCRIPT"};
+ const r=renderStandalone(source);
+ assert.deepEqual(Object.keys(r.projectFiles).sort(),["README.md","app.js","data.js","index.html","server.mjs","styles.css"]);
+ const files=JSON.stringify(r.projectFiles);
+ assert(!files.includes("PRIVATE_SOURCE_HTML"));assert(!files.includes("PRIVATE_SOURCE_SCRIPT"));assert(!files.includes("key=SECRET"));
+ assert(!r.projectFiles["data.js"].includes("<script>"));
+ assert(r.projectFiles["index.html"].includes("script-src 'self'"));assert(r.projectFiles["index.html"].includes("connect-src 'none'"));
+ assert(r.projectFiles["server.mjs"].includes('server.listen(port,"127.0.0.1"'));
+});
