@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { publicCaptureError } from "../../../lib/reconstruction/public-errors.mjs";
 import { capturePublicWebsite, captureRenderedSnapshot, MAX_SNAPSHOT_BYTES } from "../../../lib/reconstruction/capture.mjs";
 import { renderStandalone } from "../../../lib/reconstruction/runtime.mjs";
 import { verifyStandalone } from "../../../lib/reconstruction/verify.mjs";
@@ -28,13 +29,13 @@ async function readRequest(request:Request,maxBytes:number){
   }finally{reader.releaseLock();}
 }
 export async function POST(request: Request) {
+  // Local beta only: reject unexpected Host values before reading any request
+  // or making source/model requests. This mitigates browser DNS rebinding;
+  // it is not authentication or protection against a direct, exposed server.
+  const actual=new URL(request.url),host=request.headers.get("host")||actual.host;
+  if(!/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?$/i.test(host))return NextResponse.json({error:"Use the local loopback address to access the reconstruction agent."},{status:403});
   const origin=request.headers.get("origin");
-  if(origin){
-    // Next can canonicalize the internal URL to localhost, even when the client uses 127.0.0.1.
-    const actual=new URL(request.url);
-    const host=request.headers.get("host")||actual.host;
-    if(origin!==actual.protocol+"//"+host)return NextResponse.json({error:"Cross-origin requests are not allowed."},{status:403});
-  }
+  if(origin&&origin!==actual.protocol+"//"+host)return NextResponse.json({error:"Cross-origin requests are not allowed."},{status:403});
   let url:string, snapshot:string|undefined, dynamicRequested=false,bundlesRequested=false;
   const snapshotMode=request.headers.get("x-recon-input")==="snapshot";
   try {
@@ -67,6 +68,6 @@ export async function POST(request: Request) {
     const validation=await verifyStandalone(result);
     return NextResponse.json({ ...result, evidence, status:"prototype", validation });
   } catch(error) {
-    return NextResponse.json({error:snapshotMode?"Snapshot could not be observed. Use public HTTP(S), nonempty rendered HTML and a working local Chromium installation.":error instanceof Error ? error.message : "Reconstruction failed."},{status:400});
+    return NextResponse.json({error:snapshotMode?"Snapshot could not be observed. Use public HTTP(S), nonempty rendered HTML and a working local Chromium installation.":publicCaptureError(error)},{status:400});
   }finally{active--;}
 }

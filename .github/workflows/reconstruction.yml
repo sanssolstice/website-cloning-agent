@@ -27,6 +27,7 @@ jobs:
           node-version: "24"
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
+      - run: npm run check:setup
       - run: npm run test:reconstruction
       - name: Evaluate deterministic planner on synthetic fixtures
         run: node scripts/evaluate-reconstruction-model.mjs
@@ -107,6 +108,7 @@ jobs:
           node-version: "24"
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install chromium
+      - run: npm run check:setup
       - run: npm run test:reconstruction
       - run: node scripts/evaluate-reconstruction-model.mjs
       - run: npm run build

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
 import { createServer } from "node:net";
+import { request as httpRequest } from "node:http";
 import {mkdtemp,rm, mkdir, readFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -24,6 +25,13 @@ try {
  }
  for(const [body,extra,status] of [[{url:"http://127.0.0.1"}, {},400],[{url:"https://example.com",modelEndpoint:"http://localhost"}, {},400],[{url:"https://example.com",isolatedInlineConfirmed:"true"}, {},400],[{url:"https://example.com",isolatedInlineConfirmed:false}, {},400],[{url:"https://example.com",isolatedScriptsConfirmed:true}, {},400],[{url:"https://example.com",isolatedInlineConfirmed:true,isolatedScriptsConfirmed:"yes"}, {},400],[{url:"https://example.com"},{Origin:"https://foreign.example"},403],[{url:"x".repeat(9000)}, {},400]]){
   const res=await fetch(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json",...extra},body:JSON.stringify(body)});assert.equal(res.status,status);
+ }
+ // Use a real HTTP request: fetch may normalize a caller-supplied Host.
+ for(const origin of [undefined,"http://rebound.example:3000"]){
+  const status=await new Promise((resolve,reject)=>{
+   const req=httpRequest(base+"/api/reconstruct",{method:"POST",headers:{Host:"rebound.example:3000",...(origin?{Origin:origin}:{}),"Content-Type":"application/json"}},res=>{res.resume();res.on("end",()=>resolve(res.statusCode));});
+   req.on("error",reject);req.end(JSON.stringify({url:"http://127.0.0.1"}));
+  });assert.equal(status,403,"unexpected Host must be rejected before source validation");
  }
  // The snapshot path has an explicit opt-in, bounded body and no source fetch.
  const snapshotURL="https://does-not-exist.invalid/library";

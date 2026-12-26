@@ -319,3 +319,31 @@ test("tab module accepts only bounded complete nonsensitive labels; limitations 
  assert.deepEqual(spec.interfaceLimits.map(x=>[x.id,x.count]),[["credentialFields",1],["fileInputs",2],["remoteForms",3]]);
  for(const tabs of [["Overview","Overview"],["Overview","Account"],["Overview","<markup>"],["Overview","x@example.com"]])assert.deepEqual(inferSpec({...e,tabs}).extensions.tabs,[]);
 });
+
+test("setup check reports missing Chromium without exposing configured provider keys",async()=>{
+ const {spawnSync}=await import("node:child_process");
+ const {mkdtempSync,rmSync}=await import("node:fs");
+ const {tmpdir}=await import("node:os");
+ const {join}=await import("node:path");
+ const dir=mkdtempSync(join(tmpdir(),"recon-missing-browser-"));
+ try {
+  const result=spawnSync(process.execPath,["scripts/check-reconstruction-setup.mjs"],{
+    cwd:process.cwd(),env:{...process.env,RECON_CHROMIUM_PATH:join(dir,"missing-chromium"),RECON_MODEL_ENABLED:"1",RECON_MODEL_API_KEY:"not-a-real-secret-test"},encoding:"utf8",timeout:20000
+  });
+  assert.equal(result.status,1,result.error?.message);
+  assert.match(result.stderr,/SETUP BLOCKED: Chromium capture or local verification failed/);
+  assert.match(result.stderr,/npx playwright install chromium/);
+  assert.doesNotMatch(result.stderr+result.stdout,/not-a-real-secret-test/);
+  assert.doesNotMatch(result.stdout,/READY:/);
+ } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test("public capture failures preserve actionable categories without raw diagnostics",async()=>{
+ const {publicCaptureError}=await import("../lib/reconstruction/public-errors.mjs");
+ assert.equal(publicCaptureError(Object.assign(Error("getaddrinfo ENOTFOUND private-host"),{code:"ENOTFOUND"})),"The source hostname could not be resolved. Check the URL or try again later.");
+ assert.match(publicCaptureError(Error("browserType.launch: /private/path/token")),/check:setup/);
+ for(const value of [Error("https://example.com/?key=secret"),Error("private path /home/foo"),Error("Source read timed out. extra provider secret")]){
+  assert.doesNotMatch(publicCaptureError(value),/secret|private path|https:\/\//i);
+ }
+ assert.equal(publicCaptureError(Error("Private or special-use addresses are not allowed.")),"Private or special-use addresses are not allowed.");
+});

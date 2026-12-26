@@ -3,10 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
-    "start": "next start",
+    "start": "next start --hostname 127.0.0.1",
     "lint": "eslint",
+    "check:setup": "node scripts/check-reconstruction-setup.mjs",
     "test:reconstruction": "node --test tests/reconstruction.test.mjs",
     "test:reconstruction:browser": "node tests/reconstruction-browser.mjs",
     "test:reconstruction:api": "node tests/reconstruction-api.mjs"

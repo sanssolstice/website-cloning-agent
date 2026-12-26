@@ -13,14 +13,17 @@ git clone --branch upgrade/functional-reconstruction --single-branch https://git
 cd website-cloning-agent
 npm ci --ignore-scripts --no-audit --no-fund
 npx playwright install chromium
-npm run dev -- --hostname 127.0.0.1
+npm run check:setup
+npm run dev
 ```
 
-On Linux, when prompted about missing system browser libraries, install Playwright's dependencies using `npx playwright install --with-deps chromium` (may require admin privileges). On Windows, if PowerShell blocks `npm.ps1`, use `npm.cmd`/ `npx.cmd` or Command Prompt rather than loosening your execution policy. If port 3000 is occupied, use `npm run dev -- --hostname 127.0.0.1 --port 3001` and open the corresponding URL. Stop the local server with Ctrl+C. Do not enable public binding.
+On Linux, when prompted about missing system browser libraries, install Playwright's dependencies using `npx playwright install --with-deps chromium` (may require admin privileges). On Windows, if PowerShell blocks `npm.ps1`, use `npm.cmd`/ `npx.cmd` or Command Prompt rather than loosening your execution policy. If port 3000 is occupied, use `npm run dev -- --port 3001` and open the corresponding URL. Stop the local server with Ctrl+C. The dev and production start commands bind to loopback by default. Do not enable public binding. The setup check exercises a small local capture and export without contacting a website or model; it reports browser/dependency blockers, not whether an arbitrary source URL will work.
 
 Visit http://127.0.0.1:3000 (redirects to /reconstruct). Enter a public URL, review the evidence and limitations, try the isolated preview, then download the standalone HTML. Open the export locally; it needs no model, server or API key. Browser file-storage behavior varies; the in-app sandbox deliberately disallows persistent storage.
 
-Do not expose this experimental service directly to the internet. It has process-local job limits, but is not a hardened multi-tenant service. A deployment needs authentication, per-user and provider budgets, an egress firewall and resource isolation.
+Do not expose this experimental service directly to the internet. Unexpected Host values and cross-origin reconstruction requests are rejected; these checks do not replace authentication or network isolation. It has process-local job limits, but is not a hardened multi-tenant service. A deployment needs authentication, per-user and provider budgets, an egress firewall and resource isolation.
+
+For reproducible no-key walkthroughs and their independent CI evidence, see [verified examples](docs/verified-examples.md).
 
 ## Current support
 
@@ -94,7 +97,7 @@ docker build -f docker/Dockerfile.renderer -t reconstruction-renderer:local .
 node tests/reconstruction-isolated.mjs
 ```
 
-For local use only, on Linux start the app from the repository root with `RECON_DYNAMIC_ENABLED=1 npm run dev -- --hostname 127.0.0.1`, then select the experimental inline-rendering consent checkbox. API callers may send `{"url":"https://your-site.example/","isolatedInlineConfirmed":true}`. For separately authorized linked scripts, check the additional checkbox or send `"isolatedScriptsConfirmed":true` alongside inline consent. Unlisted scripts and APIs remain blocked; modern module graphs may remain partial. Only likely client shells are attempted; successful evidence recovery is separately labelled. A missing worker, disabled operator setting, or no added visible signals produces an explicit static fallback. No model calls in this mode. Do not enable the renderer on an Internet-facing or shared deployment.
+For local use only, on Linux start the app from the repository root with `RECON_DYNAMIC_ENABLED=1 npm run dev`, then select the experimental inline-rendering consent checkbox. API callers may send `{"url":"https://your-site.example/","isolatedInlineConfirmed":true}`. For separately authorized linked scripts, check the additional checkbox or send `"isolatedScriptsConfirmed":true` alongside inline consent. Unlisted scripts and APIs remain blocked; modern module graphs may remain partial. Only likely client shells are attempted; successful evidence recovery is separately labelled. A missing worker, disabled operator setting, or no added visible signals produces an explicit static fallback. No model calls in this mode. Do not enable the renderer on an Internet-facing or shared deployment.
 
 See [Playwright Docker guidance](https://playwright.dev/docs/docker) and
 [Docker network isolation](https://docs.docker.com/engine/network/drivers/none).

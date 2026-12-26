@@ -12,7 +12,7 @@ limitations. A new commit is not verified by CI from an older commit.
 
 | Gate | Required evidence |
 | --- | --- |
-| Clean installation | Windows and Linux fresh checkout with Node 24, locked dependencies and standard Chromium; successful production build |
+| Clean installation | Windows and Linux fresh checkout with Node 24, locked dependencies and standard Chromium; successful offline setup check and production build |
 | Real URL workflow | Public designated sandbox from URL to verified preview, downloaded HTML and offline interaction; record each tested site, not a blanket claim |
 | Unseen composition | Multiple distinct permissioned source structures and profile families, without relying on domain names; record wrong classifications and failures |
 | Dynamic sources | Explicit default static limitation and opt-in isolated worker checks, including actual live client-rendered evidence recovery; unsupported API/module flows reported |
@@ -20,7 +20,7 @@ limitations. A new commit is not verified by CI from an older commit.
 | Functional checks | Actual local state changes, search, CRUD or applicable controls, offline file reload persistence; no outgoing source requests |
 | Portability | Transfer the downloaded file to a fresh browser with no network and no source cache, including a path with spaces/non-ASCII text; desktop/mobile width |
 | Model | Deterministic and mock-provider fallback/limits tested; real provider inference must be labeled unverified until an authorized benchmark is run |
-| Failure/security | Private/invalid addresses, invalid or oversize payload, unsafe redirect/resource restrictions, origin checks, timeout/error handling; no credentials or protected media in exports |
+| Failure/security | Private/invalid addresses, invalid or oversize payload, unsafe redirect/resource restrictions, loopback Host and origin checks, timeout/error handling; no credentials or protected media in exports |
 | Documentation | Working commands, no-key workflow, limits, support matrix, troubleshooting; known failures explained |
 
 ## Current support boundaries
