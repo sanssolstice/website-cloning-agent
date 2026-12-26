@@ -279,3 +279,15 @@ assert(forcedList.collectionAudit.every(x=>x.status==="different"&&x.output===1)
 const sortedTasks=await verifyStandalone(renderStandalone({url:"https://tasks.example/",title:"Todos",headings:["Tasks"],controls:["Sort"],taskEntry:true}));
 assert.equal(sortedTasks.status,"local-checks-passed",JSON.stringify(sortedTasks));
 console.log("PASS: measured flex collection adapts at desktop/mobile, explicit layout mismatch, empty task list sorting");
+
+const tabMarkup='<title>Public tabs example</title><main><h1>Field guide</h1><div role="tablist" aria-label="Guide"><button role="tab" aria-controls="p1">Overview</button><button role="tab" aria-controls="p2">Examples</button><button role="tab" aria-controls="p3">Glossary</button></div><section role="tabpanel" id="p1">SOURCE_PANEL_BODY</section><section role="tabpanel" id="p2" hidden>HIDDEN_BODY</section><section role="tabpanel" id="p3" hidden>HIDDEN_BODY_2</section><form><input type="password" value="PRIVATE_PASSWORD"><input type="file"><input type="text" value="PRIVATE_VALUE"></form><canvas width="40" height="40"></canvas><div contenteditable="true">LOCAL_EDITOR</div></main>';
+const tabEvidence=await observeHtml(tabMarkup,"https://tabs.example/");
+assert.deepEqual(tabEvidence.tabs,["Overview","Examples","Glossary"]);
+const tabExport=renderStandalone(tabEvidence);
+assert.deepEqual(tabExport.spec.workflowOrder,["tabs","collection"]);
+assert.deepEqual(tabExport.spec.interfaceLimits.map(x=>x.id),["credentialFields","fileInputs","remoteForms","customCanvas","editableRegions"]);
+for(const forbidden of ["SOURCE_PANEL_BODY","HIDDEN_BODY","PRIVATE_PASSWORD","PRIVATE_VALUE","LOCAL_EDITOR"])assert(!tabExport.html.includes(forbidden));
+const tabReport=await verifyStandalone(tabExport);assert.equal(tabReport.status,"local-checks-passed",JSON.stringify(tabReport));
+const invalidTabs=await observeHtml(tabMarkup.replace("Examples</button>","Account</button>"),"https://tabs.example/");
+assert.deepEqual(invalidTabs.tabs,[]);assert.equal(invalidTabs.interfaceLimits.unmappedTabGroups,1);
+console.log("PASS: source ARIA tab recognition, accessible click and keyboard switching, sensitive groups excluded, missing source behaviors explicitly reported");

@@ -27,7 +27,7 @@ try {
  }
  // The snapshot path has an explicit opt-in, bounded body and no source fetch.
  const snapshotURL="https://does-not-exist.invalid/library";
- const snapHTML='<title>Rendered library</title><main><h1>Public library</h1><article><h2>Alpha</h2></article><article><h2>Beta</h2></article><article><h2>Gamma</h2></article><fieldset><legend>Reading checklist</legend><label><input type="checkbox" checked value="PRIVATE_PRESET">Read introduction</label><label><input type="checkbox">Review index</label></fieldset></main><script>document.title="INJECTED";</script><img src="https://does-not-exist.invalid/pixel" alt="Demo">';
+ const snapHTML='<title>Rendered library</title><main><h1>Public library</h1><article><h2>Alpha</h2></article><article><h2>Beta</h2></article><article><h2>Gamma</h2></article><fieldset><legend>Reading checklist</legend><label><input type="checkbox" checked value="PRIVATE_PRESET">Read introduction</label><label><input type="checkbox">Review index</label></fieldset><form><input type="file"><input type="password" value="PRIVATE_FORM_VALUE"></form></main><script>document.title="INJECTED";</script><img src="https://does-not-exist.invalid/pixel" alt="Demo">';
  const postSnapshot=(body)=>fetch(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json","X-Recon-Input":"snapshot"},body:JSON.stringify(body)});
  for(const bad of [{url:snapshotURL,snapshot:snapHTML},{url:snapshotURL,snapshot:"",permissionConfirmed:true},{url:snapshotURL,snapshot:"x".repeat(512*1024+1),permissionConfirmed:true},{url:snapshotURL,snapshot:snapHTML,permissionConfirmed:true,modelEndpoint:"http://localhost"}]){
    const response=await postSnapshot(bad);assert.equal(response.status,400);
@@ -37,7 +37,7 @@ try {
  assert.equal(snapshotResult.evidence.captureMode,"provided-rendered-snapshot");assert.equal(snapshotResult.spec.coverage.mode,"provided-rendered-snapshot");
  assert.equal(snapshotResult.spec.planning.mode,"deterministic");assert.equal(snapshotResult.evidence.title,"Rendered library");assert(!snapshotResult.html.includes("INJECTED"));
  assert.equal(snapshotResult.validation.status,"local-checks-passed");assert.equal(snapshotResult.evidence.routes.length,0);
- assert.deepEqual(snapshotResult.spec.extensions.checklist,["Read introduction","Review index"]);assert(!snapshotResult.html.includes("PRIVATE_PRESET"));
+ assert.deepEqual(snapshotResult.spec.extensions.checklist,["Read introduction","Review index"]);assert(!snapshotResult.html.includes("PRIVATE_PRESET"));assert(!snapshotResult.html.includes("PRIVATE_FORM_VALUE"));assert(snapshotResult.spec.interfaceLimits.some(x=>x.id==="fileInputs"&&x.count===1));
  console.log("PASS: permissioned snapshot API, no live source dependency, deterministic planning, strict input limits");
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true});
  try{
@@ -54,6 +54,7 @@ try {
   await page.getByRole("button",{name:"Reconstruct",exact:true}).click();
   await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).waitFor({timeout:60000});
   assert(await page.getByRole("heading",{name:"Measured typography comparison"}).isVisible());
+  assert(await page.getByRole("heading",{name:"Observed source behaviors not reconstructed"}).isVisible());
   assert(await page.getByRole("heading",{name:"Measured collection layout"}).isVisible());
   assert(await page.getByText("Desktop collection: 1 → 1", {exact:false}).isVisible());
   assert(await page.getByText("Provided snapshot: no live source requests or model calls. Original interactions remain unverified.",{exact:true}).isVisible());
@@ -132,6 +133,16 @@ try {
      const transferred=page.waitForEvent("download");await download.click();
      const file=join(temp,"standalone.html");await (await transferred).saveAs(file);
      const local=await context.newPage();await local.goto(pathToFileURL(file).href);
+     if(process.env.RECON_EXPECT_TABS==="1"){
+      const tabs=local.getByRole("tablist",{name:"Observed tabs"}).getByRole("tab");
+      assert(await tabs.count()>=3);
+      await tabs.nth(1).click();assert.equal(await tabs.nth(1).getAttribute("aria-selected"),"true");
+      assert.equal(await local.getByRole("tabpanel").count(),1);
+      await tabs.nth(1).press("Home");assert.equal(await tabs.first().getAttribute("aria-selected"),"true");
+      await tabs.first().press("ArrowLeft");assert.equal(await tabs.last().getAttribute("aria-selected"),"true");
+      assert(await tabs.last().evaluate(e=>document.activeElement===e));
+      console.log("PASS: public ARIA tabs reconstructed with offline click and keyboard navigation; original panels not imported");
+     }
      if(process.env.RECON_EXPECT_TODO==="1"){
       assert.equal(await local.locator("article").count(),0,"Task list must start without imported or synthetic tasks");
       for(const title of ["Review notes","Make tea"]){await local.getByLabel("New task").fill(title);await local.getByRole("button",{name:"Add task"}).click();}

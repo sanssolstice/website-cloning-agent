@@ -112,7 +112,7 @@ test("semantic collection records enable independent composable navigation",()=>
  const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
  const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
  assert.equal(spec.profile,"content");
- assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false});
+ assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,tabs:[]});
  assert.equal(spec.content.headings.length,9);
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
@@ -309,4 +309,13 @@ test("collection geometry accepts bounded observed counts only",()=>{
  const spec=inferSpec(input);assert.equal(spec.layout,"grid");assert.deepEqual(spec.collectionColumns,{desktop:3,mobile:null});assert.deepEqual(spec.collectionReference,{desktop:3,mobile:null});
  const invalid=inferSpec({...input,collectionGeometry:{desktop:{columns:"3",items:3},mobile:{columns:1,items:2}}});
  assert.deepEqual(invalid.collectionReference,{desktop:null,mobile:null});
+});
+
+test("tab module accepts only bounded complete nonsensitive labels; limitations are fixed counts",()=>{
+ const e={url:"https://example.com/tabs",title:"Public tabs",headings:["Guide"],tabs:["Overview","Examples"],interfaceLimits:{credentialFields:1,fileInputs:2,remoteForms:3,customCanvas:999,arbitrary:"secret"}};
+ const spec=inferSpec({...e,links:[{label:"Project resources"},{label:"Task documentation"}]});
+ assert.equal(spec.profile,"content");
+ assert.deepEqual(spec.extensions.tabs,["Overview","Examples"]);assert.deepEqual(spec.workflowOrder,["tabs","collection"]);
+ assert.deepEqual(spec.interfaceLimits.map(x=>[x.id,x.count]),[["credentialFields",1],["fileInputs",2],["remoteForms",3]]);
+ for(const tabs of [["Overview","Overview"],["Overview","Account"],["Overview","<markup>"],["Overview","x@example.com"]])assert.deepEqual(inferSpec({...e,tabs}).extensions.tabs,[]);
 });
