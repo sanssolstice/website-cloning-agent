@@ -347,3 +347,33 @@ test("public capture failures preserve actionable categories without raw diagnos
  }
  assert.equal(publicCaptureError(Error("Private or special-use addresses are not allowed.")),"Private or special-use addresses are not allowed.");
 });
+
+test("local model timeout defaults differ from remote, and operator limits are bounded",()=>{
+ const env={RECON_MODEL_ENABLED:"1",RECON_MODEL_NAME:"mock"};
+ assert.equal(modelConfig({...env,RECON_MODEL_BASE_URL:"http://127.0.0.1:11434/v1"}).timeoutMs,60000);
+ assert.equal(modelConfig({...env,RECON_MODEL_BASE_URL:"https://mock.example/v1"}).timeoutMs,20000);
+ assert.equal(modelConfig({...env,RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_TIMEOUT_MS:"90000"}).timeoutMs,90000);
+ for(const value of ["4999","90001","NaN","5000.1"])assert.throws(()=>modelConfig({...env,RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_TIMEOUT_MS:value}));
+});
+test("single-case model benchmark calls only the selected synthetic fixture",async()=>{
+ const {execFile}=await import("node:child_process"),{promisify}=await import("node:util"),run=promisify(execFile);
+ const requests=[];
+ const server=createServer(async(req,res)=>{
+  let raw="";for await(const chunk of req)raw+=chunk;
+  requests.push(JSON.parse(raw));
+  res.setHeader("Content-Type","application/json");
+  res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({profile:"content",layout:"list",evidenceIndices:[0],workflowOrder:["conversion","collection","help"]})}}]}));
+ });
+ await new Promise(r=>server.listen(0,"127.0.0.1",r));
+ const env={...process.env,RECON_MODEL_ENABLED:"1",RECON_MODEL_BENCHMARK_ALLOW:"1",RECON_MODEL_BASE_URL:"http://127.0.0.1:"+server.address().port+"/v1",RECON_MODEL_NAME:"mock",RECON_MODEL_API_KEY:"",RECON_MODEL_MAX_CALLS_PER_DAY:"5",RECON_MODEL_TIMEOUT_MS:"5000"};
+ const script="scripts/evaluate-reconstruction-model.mjs";
+ try{
+  const {stdout}=await run(process.execPath,[script,"--provider","--case=converter-guide"],{env,timeout:15000});
+  const result=JSON.parse(stdout.trim().split(/\n/).at(-1));
+  assert.equal(result.fixtures,10);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
+  assert.match(requests[0].messages[1].content,/Unit converter/);
+  await assert.rejects(run(process.execPath,[script,"--provider","--case=unknown"],{env,timeout:15000}));
+  const baseline=await run(process.execPath,[script],{env,timeout:15000});
+  assert.equal(JSON.parse(baseline.stdout.trim().split(/\n/).at(-1)).attempted,0);assert.equal(requests.length,1);
+ }finally{await new Promise(r=>{server.closeAllConnections();server.close(r);});}
+});

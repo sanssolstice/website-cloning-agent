@@ -49,16 +49,44 @@ RECON_MODEL_NAME=your-installed-model
 # Optional: RECON_MODEL_TOKEN_FIELD=max_completion_tokens
 # Optional: RECON_MODEL_TEMPERATURE=omit
 # RECON_MODEL_MAX_OUTPUT_TOKENS=400
+# RECON_MODEL_TIMEOUT_MS=60000
 # RECON_MODEL_MAX_CALLS_PER_DAY=25
 ```
 
-Use the base URL including its API version/path, excluding `/chat/completions`. The local example assumes your configured inference server implements this API and can run the chosen model. Remote endpoints must use HTTPS. No keys are needed for a local server that doesn't require authorization. Each user configures their authorized endpoint/key; no shared Azure credits or embedded provider credentials. The app sends bounded public interface labels (not screenshots, URLs, raw HTML, credentials or cookies) to the configured provider. Public pages may still contain personal data; only use sites and providers you have permission to process. Model output can choose a known renderer, layout, evidence indices, and the order of locally available workflows. The supplied workflow IDs are generated from observed features; the model cannot create, omit, or duplicate modules. This changes actual interface order, not just an explanation; invalid plans use the deterministic order. Invalid response, unavailable endpoint, timeout or improper configuration falls back to the deterministic planner, with explicit status. No generated code is executed. Provider inference can cost money; set budgets at the provider before enabling. The local process allows at most 25 model attempts per UTC day by default (configurable 1–500) and never automatically retries. It is not a billing hard cap or shared multi-process quota. Output requests default to 400 tokens (128–2048 allowed); select the token field and omission of temperature according to the chosen provider. Obvious URL, email and credential-like labels are excluded, but this is not complete personal-data redaction. The UI reports bounded fallback reasons and provider-reported usage when returned.
+Use the base URL including its API version/path, excluding `/chat/completions`. The local example assumes your configured inference server implements this API and can run the chosen model. Remote endpoints must use HTTPS. No keys are needed for a local server that doesn't require authorization. Each user configures their authorized endpoint/key; no shared Azure credits or embedded provider credentials. The app sends bounded public interface labels (not screenshots, URLs, raw HTML, credentials or cookies) to the configured provider. Public pages may still contain personal data; only use sites and providers you have permission to process. Model output can choose a known renderer, layout, evidence indices, and the order of locally available workflows. The supplied workflow IDs are generated from observed features; the model cannot create, omit, or duplicate modules. This changes actual interface order, not just an explanation; invalid plans use the deterministic order. Invalid response, unavailable endpoint, timeout or improper configuration falls back to the deterministic planner, with explicit status. No generated code is executed. Model requests default to 20 seconds for remote endpoints and 60 seconds for loopback (for slower local models); set RECON_MODEL_TIMEOUT_MS from 5000 to 90000 if needed. A timeout is not a model-quality assessment. Provider inference can cost money; set budgets at the provider before enabling. The local process allows at most 25 model attempts per UTC day by default (configurable 1–500) and never automatically retries. It is not a billing hard cap or shared multi-process quota. Output requests default to 400 tokens (128–2048 allowed); select the token field and omission of temperature according to the chosen provider. Obvious URL, email and credential-like labels are excluded, but this is not complete personal-data redaction. The UI reports bounded fallback reasons and provider-reported usage when returned.
 
-Compare profile classification and primary workflow ordering against ten original synthetic fixtures without spending credits: `node scripts/evaluate-reconstruction-model.mjs`. To test your configured model, explicitly set `RECON_MODEL_BENCHMARK_ALLOW=1` and run `node --env-file=.env.local scripts/evaluate-reconstruction-model.mjs --provider` (at most five inference attempts on mixed workflows; may consume credits). The baseline, provider results including fallback, and actual model-assisted results are reported separately. This small synthetic test is not a real-world or visual-quality benchmark.
+Compare profile classification and primary workflow ordering against ten original synthetic fixtures without spending credits: `node scripts/evaluate-reconstruction-model.mjs`. To test your configured model, explicitly set `RECON_MODEL_BENCHMARK_ALLOW=1` and run `node --env-file=.env.local scripts/evaluate-reconstruction-model.mjs --provider` (at most five inference attempts on mixed workflows; may consume credits). For a single provider call, append `--case=converter-guide` to that invocation. This is useful for an already-installed local model (for example, Ollama with `RECON_MODEL_NAME=qwen2.5-coder:3b`), where cold startup can take longer than a remote API. Ensure the endpoint is running on the same computer and the model is already installed; no new model download is required. The baseline, provider results including fallback, and actual model-assisted results are reported separately. This small synthetic test is not a real-world or visual-quality benchmark.
+
+### One-call local model check (optional)
+
+If you already have Ollama and a suitable model on your computer, you can
+test the real adapter without buying API credits. Start Ollama normally and
+confirm `ollama list` shows the model. The following Windows PowerShell
+example targets only the local endpoint; it does not download a model or
+modify any files:
+
+```powershell
+$env:RECON_MODEL_ENABLED = "1"
+$env:RECON_MODEL_BENCHMARK_ALLOW = "1"
+$env:RECON_MODEL_BASE_URL = "http://127.0.0.1:11434/v1"
+$env:RECON_MODEL_NAME = "qwen2.5-coder:3b"
+$env:RECON_MODEL_API_KEY = ""
+$env:RECON_MODEL_TIMEOUT_MS = "60000"
+node scripts/evaluate-reconstruction-model.mjs --provider --case=converter-guide
+```
+
+Run this from the repository with Node 24 after installation. In the final
+JSON line, `attempted: 1` is a request, while `modelAssisted: 1` means a valid
+model plan was accepted. Check the selected case's `actualOrder` and
+`elapsedMs` as well as its fallback reason. A timeout, connection failure
+or invalid response does not count as a successful model comparison. Close
+that terminal afterwards to discard the session-specific configuration.
+No result from a real model has been established by the mock CI alone.
 
 ## Tests
 
 ```sh
+npm run lint
 npm run test:reconstruction
 npm run test:reconstruction:browser
 npm run build
@@ -67,7 +95,7 @@ npm run test:reconstruction:api
 
 For a nonstandard Chromium install, set `RECON_CHROMIUM_PATH` for capture and `CHROMIUM_PATH` for browser tests. Unit/integration tests cover provider fallback, retired endpoints and URL protections; browser fixtures exercise local application state and playback, not arbitrary real sites. Set `RECON_SMOKE_URL=https://books.toscrape.com/` when running the API test to attempt a separate live public URL smoke test (network availability required). Each API result includes bounded automated local browser checks, with explicit passed, failed, or incomplete status. These cover a core interaction, desktop/mobile width, runtime errors and outbound requests; they are not evidence of exact source-site feature parity or persistent storage in the sandbox.
 
-The unsafe original analyze/generate/modify endpoints are retired (HTTP 410) in this branch. Their code remains available in Git history. No claim is made that the current implementation can reconstruct every website or is release-ready. See [engineering contract](docs/functional-reconstruction.md) and [beta release acceptance checklist](docs/beta-release-checklist.md).
+The unsafe original analyze/generate/modify endpoints are retired (HTTP 410) in this branch. Their retired implementation and provider-specific SDK dependencies were removed from this upgrade branch; the original main branch and Git history remain available. No claim is made that the current implementation can reconstruct every website or is release-ready. See [engineering contract](docs/functional-reconstruction.md) and [beta release acceptance checklist](docs/beta-release-checklist.md).
 
 The upgrade-branch CI workflow runs clean-install, local regression and public URL smoke tests on designated scraping sandboxes (books and quotes) on standard public Linux runners, with model inference disabled. A separate Windows job now requests the same clean install, unit/browser/build/production API regressions and a live bookstore export test. Check actual job results before treating Windows as validated; macOS has not been tested. The isolated JavaScript worker requires Linux Docker and is not part of the Windows baseline.
 

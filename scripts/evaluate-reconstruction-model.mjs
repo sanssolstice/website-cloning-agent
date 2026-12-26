@@ -1,7 +1,11 @@
 // Synthetic, rights-cleared fixture set. No source pages or secrets are sent.
 // Model inference is opt-in; default evaluates only the deterministic planner.
 import {planReconstruction,createModelBudget} from "../lib/reconstruction/model.mjs";
-const useProvider=process.argv.includes("--provider");
+const args=process.argv.slice(2),useProvider=args.includes("--provider"),selectors=args.filter(x=>x.startsWith("--case="));
+if(args.some(x=>x!=="--provider"&&!x.startsWith("--case="))||selectors.length>1||selectors.length&&!useProvider){
+ console.error("Usage: node scripts/evaluate-reconstruction-model.mjs [--provider [--case=converter-guide]]");process.exit(2);
+}
+const chosen=selectors[0]?.slice("--case=".length);
 if(useProvider&&(process.env.RECON_MODEL_BENCHMARK_ALLOW!=="1"||process.env.RECON_MODEL_ENABLED!=="1")){
   console.error("Provider evaluation may consume credits. Set RECON_MODEL_BENCHMARK_ALLOW=1 and RECON_MODEL_ENABLED=1 first.");process.exit(2);
 }
@@ -22,6 +26,10 @@ const mixed=[
  {name:"converter-guide",profile:"content",primary:"conversion",evidence:{title:"Unit converter",headings:["Celsius to Fahrenheit","Frequently asked questions"],controls:["Convert"]}}
 ].map(x=>({...x,provider:true}));
 const cases=[...simple,...mixed];
+if(chosen!==undefined&&!mixed.some(x=>x.name===chosen)){
+ console.error("Unknown provider fixture. Choose one of: "+mixed.map(x=>x.name).join(", "));process.exit(2);
+}
+const providerFixtures=useProvider?(chosen===undefined?mixed.length:1):0;
 let baselineCorrect=0,baselinePrimaryCorrect=0,providerCorrect=0,providerPrimaryCorrect=0,assisted=0,attempted=0,assistedCorrect=0,assistedPrimaryCorrect=0;
 const budget=createModelBudget();
 for(const item of cases){
@@ -29,7 +37,7 @@ for(const item of cases){
  const baseline=await planReconstruction(evidence,{env:{}});
  if(baseline.profile===item.profile)baselineCorrect++;
  if(baseline.workflowOrder[0]===item.primary)baselinePrimaryCorrect++;
- const compare=useProvider&&item.provider;
+ const compare=useProvider&&item.provider&&(chosen===undefined||item.name===chosen);
  const result=compare?await planReconstruction(evidence,{budget}):baseline;
  if(compare){
   if(result.profile===item.profile)providerCorrect++;
@@ -42,6 +50,6 @@ for(const item of cases){
  }
  console.log(JSON.stringify({case:item.name,expectedProfile:item.profile,expectedPrimary:item.primary,baseline:baseline.profile,baselineOrder:baseline.workflowOrder,actual:result.profile,actualOrder:result.workflowOrder,mode:result.planning.mode,providerCompared:compare,reason:result.planning.reason,elapsedMs:result.planning.elapsedMs,usage:result.planning.usage}));
 }
-console.log(JSON.stringify({fixtures:cases.length,baselineCorrect,baselinePrimaryCorrect,providerFixtures:useProvider?mixed.length:0,providerCorrect,providerPrimaryCorrect,modelAssisted:assisted,assistedCorrect,assistedPrimaryCorrect,attempted,providerRequested:useProvider}));
+console.log(JSON.stringify({fixtures:cases.length,baselineCorrect,baselinePrimaryCorrect,providerFixtures,providerCorrect,providerPrimaryCorrect,modelAssisted:assisted,assistedCorrect,assistedPrimaryCorrect,attempted,providerRequested:useProvider}));
 if(baselineCorrect!==cases.length||baselinePrimaryCorrect!==cases.length)process.exitCode=1;
 if(useProvider&&assisted===0)process.exitCode=2;

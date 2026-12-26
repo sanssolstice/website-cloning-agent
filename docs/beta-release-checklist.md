@@ -12,7 +12,7 @@ limitations. A new commit is not verified by CI from an older commit.
 
 | Gate | Required evidence |
 | --- | --- |
-| Clean installation | Windows and Linux fresh checkout with Node 24, locked dependencies and standard Chromium; successful offline setup check and production build |
+| Clean installation | Windows and Linux fresh checkout with Node 24, locked dependencies and standard Chromium; successful static lint, offline setup check and production build |
 | Real URL workflow | Public designated sandbox from URL to verified preview, downloaded HTML and offline interaction; record each tested site, not a blanket claim |
 | Unseen composition | Multiple distinct permissioned source structures and profile families, without relying on domain names; record wrong classifications and failures |
 | Dynamic sources | Explicit default static limitation and opt-in isolated worker checks, including actual live client-rendered evidence recovery; unsupported API/module flows reported |
