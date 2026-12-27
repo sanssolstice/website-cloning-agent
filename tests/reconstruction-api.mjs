@@ -304,7 +304,8 @@ try {
       assert.deepEqual(await local.locator("article h3").allTextContents(),["Make tea"]);
       await local.reload();assert.deepEqual(await local.locator("article h3").allTextContents(),["Make tea"]);
       console.log("PASS: public task app reconstructed as independent offline task list; creation, completion, filtering, deletion and reload verified");
-     }else{
+     }else if(process.env.RECON_EXPECT_KANBAN!=="1"){
+      // Kanban already verifies persistence and deletion. Its empty final board has no Save button.
       await local.getByRole("button",{name:"Save",exact:true}).first().click();
       await local.getByRole("button",{name:"Saved",exact:true}).click();
      assert.equal(await local.locator("article").count(),1);
