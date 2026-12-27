@@ -50,3 +50,5 @@ These examples do not establish arbitrary URL support or accuracy for
 unseen production websites. Model-assisted planning remains mock-tested
 unless an authorized provider benchmark is run. See the
 [acceptance checklist](beta-release-checklist.md) for release gates.
+
+The [W3C sortable table demonstration](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/) is a new direct-URL gate for the table module (CI pending). Only column labels and sortable-header controls are observed; rows are independently generated sample data.

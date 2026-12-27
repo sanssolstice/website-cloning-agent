@@ -112,7 +112,7 @@ test("semantic collection records enable independent composable navigation",()=>
  const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
  const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
  assert.equal(spec.profile,"content");
- assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,tabs:[],calculator:false});
+ assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,tabs:[],calculator:false,tableColumns:[]});
  assert.equal(spec.content.headings.length,9);
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
@@ -438,4 +438,17 @@ test("bounded request body rejects slow streams, aborts and oversize bodies",asy
 test("public URL intake denies query and fragment links before source access",()=>{
  for(const url of ["https://example.com/?token=TEST_SECRET","https://example.com/#access_token=TEST_SECRET","https://example.com/?q=ordinary"])assert.throws(()=>validateUrl(url),/without a query string or fragment/);
  assert.equal(validateUrl("https://example.com/public").href,"https://example.com/public");
+});
+
+
+test("sortable table planner validates complete nonsensitive schema and preserves sortable columns",()=>{
+ const e={url:"https://example.com/table",title:"Sortable table",headings:["Sortable table"],tableColumns:[{label:"Item",sortable:true},{label:"Score",sortable:true},{label:"Category",sortable:false}]};
+ const spec=inferSpec(e);
+ assert.deepEqual(spec.extensions.tableColumns,e.tableColumns);
+ assert.deepEqual(spec.workflowOrder,["table"]);
+ assert.equal(inferSpec({...e,headings:["Sortable table","Example"],links:[{label:"Workspace tasks"}]}).profile,"content");
+ for(const bad of [[{label:"Item",sortable:true},{label:"Password",sortable:true}],[{label:"Item",sortable:true},{label:"Item",sortable:true}],[{label:"Item",sortable:true},{label:"Score",sortable:false}]]){
+  assert.deepEqual(inferSpec({...e,tableColumns:bad}).extensions.tableColumns,[]);
+ }
+ assert.deepEqual(inferSpec({...e,title:"Patient table"}).extensions.tableColumns,[]);
 });

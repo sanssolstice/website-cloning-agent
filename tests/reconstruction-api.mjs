@@ -72,6 +72,18 @@ try {
  assert.equal(calculatorResult.validation.status,"local-checks-passed",JSON.stringify(calculatorResult.validation));
  assert(calculatorResult.validation.checks.some(x=>x.name==="Arithmetic precedence"&&x.passed));
  console.log("PASS: production API emits working arithmetic-only runtime without relying on model or source code");
+ const tableMarkup='<title>Sortable table</title><main><h1>Sortable table</h1><table><thead><tr><th><button>Item</button></th><th><button>Score</button></th><th>Category</th></tr></thead><tbody><tr><td><h3>PRIVATE_ROW_MARKER</h3><button>PRIVATE_ROW_CONTROL</button><a href="https://example.com/private">PRIVATE_ROW_LINK</a></td><td>9999</td><td>Original</td></tr><tr><td>OTHER_ROW_MARKER</td><td>4444</td><td>Original</td></tr></tbody></table></main>';
+ const tableResponse=await postSnapshot({url:"https://fixture.invalid/table",snapshot:tableMarkup,permissionConfirmed:true});
+ assert.equal(tableResponse.status,200);
+ const tableResult=await tableResponse.json();
+ assert.deepEqual(tableResult.spec.workflowOrder,["table"]);
+ assert.deepEqual(tableResult.spec.extensions.tableColumns,[{label:"Item",sortable:true},{label:"Score",sortable:true},{label:"Category",sortable:false}]);
+ assert.equal(tableResult.validation.status,"local-checks-passed",JSON.stringify(tableResult.validation));
+ assert(!JSON.stringify(tableResult).includes("PRIVATE_ROW_MARKER"));
+ assert(!JSON.stringify(tableResult).includes("OTHER_ROW_MARKER"));
+ assert(!JSON.stringify(tableResult).includes("PRIVATE_ROW_CONTROL"));
+ assert(!JSON.stringify(tableResult).includes("PRIVATE_ROW_LINK"));
+ console.log("PASS: production API reconstructs sortable native table with synthetic rows only");
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true});
  try{
   const page=await browser.newPage();
@@ -201,7 +213,18 @@ try {
      const transferred=page.waitForEvent("download");await download.click();
      const file=join(temp,"standalone.html");await (await transferred).saveAs(file);
      const local=await context.newPage();await local.goto(pathToFileURL(file).href);
-     if(process.env.RECON_EXPECT_CATALOG==="1"){
+     if(process.env.RECON_EXPECT_TABLE==="1"){
+      const section=local.getByRole("region",{name:"Local data table"}),columns=section.getByRole("columnheader");
+      assert(await section.isVisible());assert(await columns.count()>=3);
+      assert(await section.getByText(/Every row is synthetic/).isVisible());
+      const sort=section.getByRole("button",{name:"Sort by Favorite Number",exact:true});
+      const values=()=>section.locator("tbody tr").evaluateAll(rows=>rows.map(row=>Number(row.cells[row.cells.length-1].textContent)));
+      await sort.click();const asc=await values();assert.deepEqual(asc,[...asc].sort((a,b)=>a-b));
+      await sort.press("Enter");assert.deepEqual(await values(),[...asc].reverse());
+      assert.equal(await section.getByRole("button",{name:"Sort by Address",exact:true}).count(),0);
+      await section.getByLabel("Filter example rows").fill(String(asc[0]));assert.equal(await section.locator("tbody tr").count(),1);
+      console.log("PASS: public sortable table URL, synthetic numeric sorting by button and keyboard, row filter, nonsortable column preserved");
+     }else if(process.env.RECON_EXPECT_CATALOG==="1"){
       assert(await page.getByText("Desktop collection: 4 → 4",{exact:false}).isVisible(),"Live desktop catalog column count differs");
       assert(await page.getByText("Mobile collection: 2 → 2",{exact:false}).isVisible(),"Live mobile catalog column count differs");
       const localSpec=JSON.parse(await local.locator("#spec").textContent());

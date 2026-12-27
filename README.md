@@ -165,3 +165,7 @@ fields are not copied. The new live regression targets the open educational
 of the scraping sandboxes. It requires URL-to-export plus actual offline task
 creation, completion, filtering, deletion and reload. Read the CI result before
 claiming it passed; it is not a reproduction of TodoMVC's code or backend.
+
+### Sortable public data tables
+
+A complete visible native table with two or more explicit sortable header buttons can produce an independent table with observed column labels, synthetic example rows, accessible ascending/descending sorting and local filtering. No source table cells, original values, sort implementation or private records are imported. Unsupported/complex tables (including merged cells) are not mapped by this module.
