@@ -223,6 +223,22 @@ try {
      const transferred=page.waitForEvent("download");await download.click();
      const file=join(temp,"standalone.html");await (await transferred).saveAs(file);
      const local=await context.newPage();await local.goto(pathToFileURL(file).href);
+     if(process.env.RECON_EXPECT_ROUTE_COLLECTION==="1"){
+      const spec=JSON.parse(await local.locator("#spec").textContent()),route=spec.routes.find(r=>r.records?.length);
+      assert(route,"Observed secondary-page collection missing from live export");
+      assert(await page.getByText("Save and filter secondary-page labels",{exact:false}).isVisible());
+      await local.locator('button[data-route="'+route.id+'"]').click();
+      const region=local.getByRole("region",{name:"Observed page records"}),label=route.records[0].label;
+      await local.getByLabel("Search this page").fill(label);
+      assert(await region.getByRole("heading",{name:label,exact:true}).first().isVisible());
+      await region.getByRole("button",{name:"Save label: "+label,exact:true}).first().click();
+      await local.getByRole("button",{name:"Saved route items"}).click();assert.equal(await region.locator("article").count(),1);
+      await local.reload();await local.locator('button[data-route="'+route.id+'"]').click();await local.getByRole("button",{name:"Saved route items"}).click();
+      assert.equal(await region.locator("article").count(),1);assert(await region.getByRole("heading",{name:label,exact:true}).isVisible());
+      await region.getByRole("button",{name:"Remove saved label: "+label,exact:true}).click();assert.equal(await region.locator("article").count(),0);
+      await local.getByRole("button",{name:"Return to prototype"}).click();
+      console.log("PASS: live linked page independently reconstructed, offline search, save, reload and remove");
+     }
      if(process.env.RECON_EXPECT_KANBAN==="1"){
       const todo=local.getByRole("region",{name:"To do column"}),progress=local.getByRole("region",{name:"In progress column"}),done=local.getByRole("region",{name:"Done column"});
       assert(await todo.isVisible()&&await progress.isVisible()&&await done.isVisible());

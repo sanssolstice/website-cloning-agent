@@ -69,9 +69,9 @@ test("route discovery limits links, rejects origin, actions, query, escaped path
  assert.equal(safeRoute("/about",root),"https://example.com/about");
  const e={url:root,links:[{href:root+"about",label:"About",eligible:true,navigation:true},{href:root+"docs",label:"Docs",eligible:true},{href:root+"blog",label:"Blog",eligible:true},{href:root+"pricing",label:"Pricing",eligible:false}]};
  assert.deepEqual(routeCandidates(e).map(x=>x.label),["About","Docs"]);
- const result=await discoverRoutes(e,async url=>{if(url.endsWith("/docs"))throw Error("timeout");return {url,title:"About Demo",headings:["Intro"]};});
+ const result=await discoverRoutes(e,async url=>{if(url.endsWith("/docs"))throw Error("timeout");return {url,title:"About Demo",headings:["Intro"],records:[{label:"Alpha",group:"Public examples",body:"raw excluded"},{label:"Alpha",group:"Public examples"},{label:"private@example.com"}]};});
  assert.deepEqual(result.map(x=>x.status),["observed","unavailable"]);
- const s=inferSpec({...e,title:"Demo",routes:result});assert.equal(s.routes.length,1);assert.equal(s.routes[0].title,"About Demo");
+ const s=inferSpec({...e,title:"Demo",routes:result});assert.equal(s.routes.length,1);assert.equal(s.routes[0].title,"About Demo");assert.deepEqual(s.routes[0].records,[{label:"Alpha",group:"Public examples"}]);assert(!JSON.stringify(result[0]).includes("raw excluded"));
  assert.equal((await discoverRoutes(e,async()=>({url:"https://evil.example/about",title:"evil",headings:[]})))[0].status,"unavailable");
 });
 

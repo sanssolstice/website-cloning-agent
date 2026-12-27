@@ -48,6 +48,7 @@ jobs:
         env:
           RECON_SMOKE_URL: https://quotes.toscrape.com/
           RECON_SMOKE_PROFILE: content
+          RECON_EXPECT_ROUTE_COLLECTION: "1"
           RECON_REQUIRE_COLLECTION: "1"
           RECON_REQUIRE_ROUTES: "1"
           RECON_REQUIRE_STYLES: "1"

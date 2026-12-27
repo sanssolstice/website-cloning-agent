@@ -73,6 +73,13 @@ const routeReport=await verifyStandalone(renderStandalone({url:"https://unseen.e
 assert.equal(routeReport.status,"local-checks-passed",JSON.stringify(routeReport));
 assert(routeReport.checks.some(c=>c.name==="Observed page navigation"&&c.passed));
 console.log("PASS: offline observed-route navigation and return");
+const secondaryEvidence={url:"https://unseen.example/",title:"Reference",headings:["Introduction"],routes:[{status:"observed",label:"Catalog",title:"Catalog",path:"/catalog",headings:["Products"],records:[{label:"Example A",group:"One"},{label:"Example B",group:"Two"}]}]};
+const secondaryResult=renderStandalone(secondaryEvidence);
+const secondaryReport=await verifyStandalone(secondaryResult);
+assert.equal(secondaryReport.status,"local-checks-passed",JSON.stringify(secondaryReport));
+assert(secondaryReport.checks.some(c=>c.name==="Secondary-page saved labels survive navigation"&&c.passed));
+console.log("PASS: observed secondary-page search, saving, filtering and navigation persistence");
+
 const redesigned=await observeHtml('<html><head><link rel="stylesheet" href="/assets/design.css"><link rel="stylesheet" href="https://evil.example/hidden.css"></head><body><header>Navigation</header><main><h1>Design reference</h1><article>Content</article></main></body></html>',"https://reference.example/",async url=>{
  assert.equal(url,"https://reference.example/assets/design.css");
  return 'body{font:17px Georgia,serif;background:#f7e8cf;color:#202020}header{height:60px}main{padding:24px}h1{font-size:48px;font-weight:600}article{border-radius:6px}@media(max-width:600px){h1{font-size:28px}}';
