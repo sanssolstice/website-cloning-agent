@@ -34,6 +34,22 @@ try {
    req.on("error",reject);req.end(JSON.stringify({url:"http://127.0.0.1"}));
   });assert.equal(status,403,"unexpected Host must be rejected before source validation");
  }
+ // Query-bearing and fragment URLs cannot be sent to the source or echoed in errors.
+ for(const url of ["https://example.com/?token=TEST_PRIVATE_SENTINEL","https://example.com/#access_token=TEST_PRIVATE_SENTINEL"]){
+  const res=await fetch(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+  assert.equal(res.status,400);const error=await res.text();assert.match(error,/without a query string or fragment/);assert(!error.includes("TEST_PRIVATE_SENTINEL"));
+ }
+ // Stream incomplete JSON to the actual production server. The application
+ // must answer within its deadline and recover for the next complete request.
+ const slow=await new Promise((resolve,reject)=>{
+  const req=httpRequest(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json","Transfer-Encoding":"chunked"}},res=>{res.resume();res.on("end",()=>{clearTimeout(timer);req.destroy();resolve(res.statusCode);});});
+  const timer=setTimeout(()=>{req.destroy();reject(Error("Incomplete body did not receive timely response"));},12000);
+  req.on("error",error=>{clearTimeout(timer);reject(error);});req.write('{"url":');
+ });
+ assert.equal(slow,408);
+ const recovery=await fetch(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json"},body:'{"url":"http://127.0.0.1"}'});
+ assert.equal(recovery.status,400);assert.match(await recovery.text(),/Private or special-use/);
+ console.log("PASS: query/fragment rejection, incomplete body deadline, next request recovery");
  // The snapshot path has an explicit opt-in, bounded body and no source fetch.
  const snapshotURL="https://does-not-exist.invalid/library";
  const snapHTML='<title>Rendered library</title><main><h1>Public library</h1><article><h2>Alpha</h2></article><article><h2>Beta</h2></article><article><h2>Gamma</h2></article><fieldset><legend>Reading checklist</legend><label><input type="checkbox" checked value="PRIVATE_PRESET">Read introduction</label><label><input type="checkbox">Review index</label></fieldset><form><input type="file"><input type="password" value="PRIVATE_FORM_VALUE"></form></main><script>document.title="INJECTED";</script><img src="https://does-not-exist.invalid/pixel" alt="Demo">';

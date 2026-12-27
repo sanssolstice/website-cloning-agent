@@ -3,6 +3,7 @@ import { publicCaptureError } from "../../../lib/reconstruction/public-errors.mj
 import { capturePublicWebsite, captureRenderedSnapshot, MAX_SNAPSHOT_BYTES } from "../../../lib/reconstruction/capture.mjs";
 import { renderStandalone } from "../../../lib/reconstruction/runtime.mjs";
 import { verifyStandalone } from "../../../lib/reconstruction/verify.mjs";
+import {readJsonBody, BodyReadError} from "../../../lib/reconstruction/request-body.mjs";
 import { planReconstruction } from "../../../lib/reconstruction/model.mjs";
 
 export const runtime = "nodejs";
@@ -12,22 +13,9 @@ const WINDOW_MS=600_000;
 const MAX_JOBS=20;
 let active=0;
 let jobs:number[]=[];
-/** Small body, explicit JSON only; no user-supplied model endpoint or API key. */
-async function readRequest(request:Request,maxBytes:number){
-  if(!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))throw Error("JSON request required.");
-  if(Number(request.headers.get("content-length")||0)>maxBytes)throw Error("Request too large.");
-  if(!request.body)throw Error("Missing request body.");
-  const reader=request.body.getReader(), decoder=new TextDecoder();let raw="",size=0;
-  try {
-    while(true){
-      const chunk=await reader.read();if(chunk.done)break;
-      size+=chunk.value.byteLength;
-      if(size>maxBytes){await reader.cancel();throw Error("Request too large.");}
-      raw+=decoder.decode(chunk.value,{stream:true});
-    }
-    return JSON.parse(raw+decoder.decode());
-  }finally{reader.releaseLock();}
-}
+// Limit in-flight body readers separately from admitted reconstruction jobs.
+const MAX_BODY_READERS=4;
+let reading=0;
 export async function POST(request: Request) {
   // Local beta only: reject unexpected Host values before reading any request
   // or making source/model requests. This mitigates browser DNS rebinding;
@@ -38,8 +26,10 @@ export async function POST(request: Request) {
   if(origin&&origin!==actual.protocol+"//"+host)return NextResponse.json({error:"Cross-origin requests are not allowed."},{status:403});
   let url:string, snapshot:string|undefined, dynamicRequested=false,bundlesRequested=false;
   const snapshotMode=request.headers.get("x-recon-input")==="snapshot";
+  if(reading>=MAX_BODY_READERS)return NextResponse.json({error:"Request capacity reached. Try again shortly."},{status:429,headers:{"Retry-After":"5"}});
+  reading++;
   try {
-    const body=await readRequest(request,snapshotMode?MAX_SNAPSHOT_REQUEST:MAX_REQUEST);
+    const body=await readJsonBody(request,snapshotMode?MAX_SNAPSHOT_REQUEST:MAX_REQUEST);
     if(!body||typeof body.url!=="string"||body.url.length>2048||Object.keys(body).some(k=>!(snapshotMode?["url","snapshot","permissionConfirmed"]:["url","isolatedInlineConfirmed","isolatedScriptsConfirmed"]).includes(k)))throw Error("Enter a valid public URL.");
     url=body.url;
     if(!snapshotMode&&Object.hasOwn(body,"isolatedInlineConfirmed")){
@@ -54,9 +44,10 @@ export async function POST(request: Request) {
       if(body.permissionConfirmed!==true||typeof body.snapshot!=="string"||!body.snapshot.trim()||Buffer.byteLength(body.snapshot,"utf8")>MAX_SNAPSHOT_BYTES)throw Error("Invalid snapshot.");
       snapshot=body.snapshot;
     }
-  }catch{
+  }catch(error){
+    if(error instanceof BodyReadError&&error.code==="timeout")return NextResponse.json({error:"Request body timed out. Retry using a complete local JSON request."},{status:408});
     return NextResponse.json({error:snapshotMode?"Provide a public URL, permission confirmation and a nonempty HTML snapshot up to 512 KiB.":"Enter a valid public URL in a small JSON request."},{status:400});
-  }
+  }finally{reading--;}
   // Process-local guardrails, not a replacement for authentication, infrastructure limits or an egress firewall.
   const now=Date.now();jobs=jobs.filter(t=>now-t<WINDOW_MS);
   if(active>=2||jobs.length>=MAX_JOBS)return NextResponse.json({error:"Reconstruction capacity reached. Try again later."},{status:429,headers:{"Retry-After":"60"}});

@@ -44,7 +44,7 @@ A new independent arithmetic example is [Basic Calculator](https://mayn18.github
 Local observation of its public HTML recovered a complete visible keypad
 without executing source JavaScript. The independent export computes basic
 arithmetic, handles division by zero and accepts keyboard controls; the
-new direct-URL CI gate must pass before claiming live verification.
+[direct-URL CI gate passed in run 52051909203](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52051909203), including the independent offline keypad, keyboard and error-handling checks.
 
 These examples do not establish arbitrary URL support or accuracy for
 unseen production websites. Model-assisted planning remains mock-tested

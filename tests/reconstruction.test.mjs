@@ -416,3 +416,26 @@ test("arithmetic parser handles precedence, decimal values, errors and rejects c
  assert.deepEqual(calculateArithmetic("1/0"),{ok:false,error:"Cannot divide by zero"});
  for(const expr of ["alert(1)","1+","Infinity","2**3","1".repeat(101),"1e999"])assert.equal(calculateArithmetic(expr).ok,false);
 });
+
+import {readJsonBody,BodyReadError} from "../lib/reconstruction/request-body.mjs";
+test("bounded request body rejects slow streams, aborts and oversize bodies",async()=>{
+ const make=(stream,signal)=>new Request("http://localhost",{method:"POST",headers:{"Content-Type":"application/json"},body:stream,duplex:"half",signal});
+ const partial=new TextEncoder().encode('{"url":');
+ let cancelled=false;
+ const hanging=new ReadableStream({start(c){c.enqueue(partial)},cancel(){cancelled=true;return new Promise(()=>{});}});
+ await assert.rejects(readJsonBody(make(hanging),8192,30),e=>e instanceof BodyReadError&&e.code==="timeout");
+ assert(cancelled,"Cancellation should be requested even if underlying cancel never finishes");
+ const abort=new AbortController();let aborted=false;
+ const interrupted=new ReadableStream({cancel(){aborted=true;}});
+ const result=readJsonBody(make(interrupted,abort.signal),8192,1000);
+ abort.abort();await assert.rejects(result,e=>e.code==="timeout");assert(aborted);
+ const large=new ReadableStream({start(c){c.enqueue(new Uint8Array(9));c.close();}});
+ await assert.rejects(readJsonBody(make(large),8,100),e=>e.code==="size");
+ const complete=new TextEncoder().encode('{"url":"https://example.com/café"}');
+ const fragmented=new ReadableStream({start(c){for(const byte of complete)c.enqueue(Uint8Array.of(byte));c.close();}});
+ assert.deepEqual(await readJsonBody(make(fragmented),8192,100),{url:"https://example.com/café"});
+});
+test("public URL intake denies query and fragment links before source access",()=>{
+ for(const url of ["https://example.com/?token=TEST_SECRET","https://example.com/#access_token=TEST_SECRET","https://example.com/?q=ordinary"])assert.throws(()=>validateUrl(url),/without a query string or fragment/);
+ assert.equal(validateUrl("https://example.com/public").href,"https://example.com/public");
+});
