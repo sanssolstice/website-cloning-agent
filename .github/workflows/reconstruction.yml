@@ -63,6 +63,12 @@ jobs:
           RECON_SMOKE_URL: https://www.w3.org/WAI/ARIA/apg/patterns/tabs/examples/tabs-manual/
           RECON_SMOKE_PROFILE: content
           RECON_EXPECT_TABS: "1"
+      - name: Public basic calculator reconstruction
+        run: npm run test:reconstruction:api
+        env:
+          RECON_SMOKE_URL: https://mayn18.github.io/Basic-Calculator/
+          RECON_SMOKE_PROFILE: content
+          RECON_EXPECT_CALCULATOR: "1"
       - name: Public client-rendered sandbox limitation
         run: npm run test:reconstruction:api
         env:

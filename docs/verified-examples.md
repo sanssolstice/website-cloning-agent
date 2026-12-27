@@ -33,6 +33,19 @@ Windows and Linux direct-URL tests with observed catalog labels, matching
 four-column desktop and two-column mobile collection layouts, offline cart
 persistence and a simulated order. Prices remain independent demo values.
 
+[Editable ZIP verification run 52025338060](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52025338060)
+on commit `42661ebc8122fb8e4d5a2d0c79e78b05639f3673` passed both
+Windows and Linux download, extraction, independent local server startup,
+saved-item persistence and data-file edit workflows, plus live catalog ZIP
+checks.
+
+A new independent arithmetic example is [Basic Calculator](https://mayn18.github.io/Basic-Calculator/)
+([project repository with MIT declaration](https://github.com/Mayn18/Basic-Calculator)).
+Local observation of its public HTML recovered a complete visible keypad
+without executing source JavaScript. The independent export computes basic
+arithmetic, handles division by zero and accepts keyboard controls; the
+new direct-URL CI gate must pass before claiming live verification.
+
 These examples do not establish arbitrary URL support or accuracy for
 unseen production websites. Model-assisted planning remains mock-tested
 unless an authorized provider benchmark is run. See the

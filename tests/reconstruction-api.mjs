@@ -45,9 +45,17 @@ try {
  assert.equal(response.status,200);const snapshotResult=await response.json();
  assert.equal(snapshotResult.evidence.captureMode,"provided-rendered-snapshot");assert.equal(snapshotResult.spec.coverage.mode,"provided-rendered-snapshot");
  assert.equal(snapshotResult.spec.planning.mode,"deterministic");assert.equal(snapshotResult.evidence.title,"Rendered library");assert(!snapshotResult.html.includes("INJECTED"));
- assert.equal(snapshotResult.validation.status,"local-checks-passed");assert.equal(snapshotResult.evidence.routes.length,0);
+ assert.equal(snapshotResult.validation.status,"local-checks-passed",JSON.stringify(snapshotResult.validation));assert.equal(snapshotResult.evidence.routes.length,0);
  assert.deepEqual(snapshotResult.spec.extensions.checklist,["Read introduction","Review index"]);assert(!snapshotResult.html.includes("PRIVATE_PRESET"));assert(!snapshotResult.html.includes("PRIVATE_FORM_VALUE"));assert(snapshotResult.spec.interfaceLimits.some(x=>x.id==="fileInputs"&&x.count===1));
  console.log("PASS: permissioned snapshot API, no live source dependency, deterministic planning, strict input limits");
+ const calculatorMarkup='<title>Calculator</title><main>'+[...Array.from({length:10},(_,i)=>String(i)),"+","-","*","/","="].map(x=>'<button>'+x+'</button>').join("")+'</main>';
+ const calculatorResponse=await postSnapshot({url:"https://fixture.invalid/calculator",snapshot:calculatorMarkup,permissionConfirmed:true});
+ assert.equal(calculatorResponse.status,200);
+ const calculatorResult=await calculatorResponse.json();
+ assert.deepEqual(calculatorResult.spec.workflowOrder,["calculator"]);
+ assert.equal(calculatorResult.validation.status,"local-checks-passed",JSON.stringify(calculatorResult.validation));
+ assert(calculatorResult.validation.checks.some(x=>x.name==="Arithmetic precedence"&&x.passed));
+ console.log("PASS: production API emits working arithmetic-only runtime without relying on model or source code");
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true});
  try{
   const page=await browser.newPage();
@@ -213,7 +221,16 @@ try {
       assert(await tabs.last().evaluate(e=>document.activeElement===e));
       console.log("PASS: public ARIA tabs reconstructed with offline click and keyboard navigation; original panels not imported");
      }
-     if(process.env.RECON_EXPECT_TODO==="1"){
+     if(process.env.RECON_EXPECT_CALCULATOR==="1"){
+      const calc=local.getByRole("region",{name:"Basic calculator"});
+      assert(await calc.isVisible());assert.equal(await local.getByLabel("Search").count(),0);
+      for(const label of ["2","Add","3","Multiply","4","Equals"])await calc.getByRole("button",{name:label,exact:true}).click();
+      assert.equal(await calc.getByLabel("Calculator display").textContent(),"14");
+      await calc.getByRole("button",{name:"Clear",exact:true}).click();await calc.focus();
+      for(const key of ["7","/","0","Enter"])await calc.press(key);
+      assert.equal(await calc.getByLabel("Calculator display").textContent(),"Cannot divide by zero");
+      console.log("PASS: public calculator direct URL, independent offline arithmetic, keyboard and error handling");
+     }else      if(process.env.RECON_EXPECT_TODO==="1"){
       assert.equal(await local.locator("article").count(),0,"Task list must start without imported or synthetic tasks");
       for(const title of ["Review notes","Make tea"]){await local.getByLabel("New task").fill(title);await local.getByRole("button",{name:"Add task"}).click();}
       await local.getByRole("checkbox",{name:"Complete task: Review notes"}).check();

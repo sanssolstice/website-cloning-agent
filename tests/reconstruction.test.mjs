@@ -112,7 +112,7 @@ test("semantic collection records enable independent composable navigation",()=>
  const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
  const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
  assert.equal(spec.profile,"content");
- assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,tabs:[]});
+ assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,tabs:[],calculator:false});
  assert.equal(spec.content.headings.length,9);
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
@@ -398,4 +398,21 @@ test("editable project uses fixed safe filenames and controlled runtime without 
  assert(!r.projectFiles["data.js"].includes("<script>"));
  assert(r.projectFiles["index.html"].includes("script-src 'self'"));assert(r.projectFiles["index.html"].includes("connect-src 'none'"));
  assert(r.projectFiles["server.mjs"].includes('server.listen(port,"127.0.0.1"'));
+});
+
+test("calculator recognition needs a complete observed keypad and supports utility-only output",()=>{
+ const controls=[...Array.from({length:10},(_,i)=>String(i)),"+","-","×","÷","=","Clear"];
+ const e={url:"https://utility.example/",title:"Calculator",controls};
+ const s=inferSpec(e);
+ assert.equal(s.extensions.calculator,true);assert.deepEqual(s.workflowOrder,["calculator"]);
+ assert(!s.capabilities.some(c=>c.id==="search"));
+ assert.equal(inferSpec({...e,controls:controls.slice(0,5)}).extensions.calculator,false);
+ assert.equal(inferSpec({...e,title:"Reference"}).extensions.calculator,false);
+ assert.deepEqual(inferSpec({...e,headings:["Calculator","How to use arithmetic"]}).workflowOrder,["calculator","collection"]);
+});
+test("arithmetic parser handles precedence, decimal values, errors and rejects code",async()=>{
+ const {calculateArithmetic}=await import("../lib/reconstruction/arithmetic.mjs");
+ for(const [expr,value] of [["2+3*4","14"],["10/4-1.5","1"],["-2*3","-6"],[".1+.2","0.3"],["1e-5+1","1.00001"]])assert.deepEqual(calculateArithmetic(expr),{ok:true,value});
+ assert.deepEqual(calculateArithmetic("1/0"),{ok:false,error:"Cannot divide by zero"});
+ for(const expr of ["alert(1)","1+","Infinity","2**3","1".repeat(101),"1e999"])assert.equal(calculateArithmetic(expr).ok,false);
 });

@@ -107,6 +107,8 @@ The default URL-only mode does not run source JavaScript. If the visible interfa
 
 Snapshot mode does not fetch the provided URL, external styles, assets or routes. It observes the snapshot with source scripting disabled and uses only the deterministic planner even if you configured a model. The raw markup is not exported. The coverage is labelled user-provided, not an independently verified live capture. The snapshot captures visible DOM structure, not source interactions, in-memory application state, protected content or the backend. Use URL-only mode when the initial HTML is sufficient.
 
+A visible complete basic calculator keypad (all digits, four operators and equals, with calculator title/heading) can produce a standalone local calculator with keyboard support, standard arithmetic precedence, decimal input and error handling. It does not evaluate source code or infer arbitrary financial/scientific formulas. When a calculator is the only evidenced workflow, the irrelevant collection UI is omitted.
+
 The planner also composes a local unit-conversion module when visible interface labels explicitly indicate a conversion and both supported unit names (Celsius/Fahrenheit, kilometres/miles, kilograms/pounds). These calculations use standard physical unit definitions, work offline in both directions and are browser-tested; they do not infer arbitrary source formulas, current exchange rates or external services.
 
 ### Experimental isolated-rendering research

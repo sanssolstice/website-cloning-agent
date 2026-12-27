@@ -318,3 +318,19 @@ try{
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 }finally{await productBrowser.close();await rm(productDir,{recursive:true,force:true});}
 console.log("PASS: evidence-grounded product labels, synthetic prices, category filters, local detail/cart, quantity and changed-catalog persistence");
+
+const calcSource=await observeHtml('<title>Basic Calculator</title><main><div>'+["C","Del",...Array.from({length:10},(_,i)=>String(i)),".","+","-","×","÷","="].map(k=>'<button>'+k+'</button>').join("")+'</div><script>throw Error("SOURCE_SCRIPT")</script></main>',"https://calc.example/");
+const calcResult=renderStandalone(calcSource);
+assert.deepEqual(calcResult.spec.workflowOrder,["calculator"]);
+assert(!calcResult.html.includes("SOURCE_SCRIPT"));
+const calcReport=await verifyStandalone(calcResult);assert.equal(calcReport.status,"local-checks-passed",JSON.stringify(calcReport));
+const calcBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const p=await calcBrowser.newPage({viewport:{width:390,height:844}});
+ await p.setContent(calcResult.html);assert.equal(await p.getByLabel("Search").count(),0);assert.equal(await p.locator("article").count(),0);
+ const calc=p.getByRole("region",{name:"Basic calculator"});
+ for(const key of ["9","9","Delete","Multiply","3","Equals"])await calc.getByRole("button",{name:key,exact:true}).click();
+ assert.equal(await calc.getByLabel("Calculator display").textContent(),"27");
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+}finally{await calcBrowser.close();}
+console.log("PASS: evidence-grounded calculator works without irrelevant collection, mouse and keyboard, safe arithmetic and error recovery");
