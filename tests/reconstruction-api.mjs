@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
+import {colorHex} from "../lib/reconstruction/spec.mjs";
 import { createServer } from "node:net";
 import { request as httpRequest } from "node:http";
 import {mkdtemp,rm, mkdir, readFile,writeFile} from "node:fs/promises";
@@ -52,7 +53,7 @@ try {
  console.log("PASS: query/fragment rejection, incomplete body deadline, next request recovery");
  // The snapshot path has an explicit opt-in, bounded body and no source fetch.
  const snapshotURL="https://does-not-exist.invalid/library";
- const snapHTML='<title>Rendered library</title><main><h1>Public library</h1><article><h2>Alpha</h2></article><article><h2>Beta</h2></article><article><h2>Gamma</h2></article><fieldset><legend>Reading checklist</legend><label><input type="checkbox" checked value="PRIVATE_PRESET">Read introduction</label><label><input type="checkbox">Review index</label></fieldset><form><input type="file"><input type="password" value="PRIVATE_FORM_VALUE"></form></main><script>document.title="INJECTED";</script><img src="https://does-not-exist.invalid/pixel" alt="Demo">';
+ const snapHTML='<title>Rendered library</title><style>body{background:#f0f3f5}article{background:#223344;color:#fff}</style><main><h1>Public library</h1><article><h2>Alpha</h2></article><article><h2>Beta</h2></article><article><h2>Gamma</h2></article><fieldset><legend>Reading checklist</legend><label><input type="checkbox" checked value="PRIVATE_PRESET">Read introduction</label><label><input type="checkbox">Review index</label></fieldset><form><input type="file"><input type="password" value="PRIVATE_FORM_VALUE"></form></main><script>document.title="INJECTED";</script><img src="https://does-not-exist.invalid/pixel" alt="Demo">';
  const postSnapshot=(body)=>fetch(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json","X-Recon-Input":"snapshot"},body:JSON.stringify(body)});
  for(const bad of [{url:snapshotURL,snapshot:snapHTML},{url:snapshotURL,snapshot:"",permissionConfirmed:true},{url:snapshotURL,snapshot:"x".repeat(512*1024+1),permissionConfirmed:true},{url:snapshotURL,snapshot:snapHTML,permissionConfirmed:true,modelEndpoint:"http://localhost"}]){
    const response=await postSnapshot(bad);assert.equal(response.status,400);
@@ -107,6 +108,7 @@ try {
   await page.getByRole("button",{name:"Reconstruct",exact:true}).click();
   await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).waitFor({timeout:60000});
   assert(await page.getByRole("heading",{name:"Measured typography comparison"}).isVisible());
+  assert(await page.getByRole("heading",{name:"Measured color comparison"}).isVisible());
   assert(await page.getByRole("heading",{name:"Observed source behaviors not reconstructed"}).isVisible());
   assert(await page.getByRole("heading",{name:"Measured collection layout"}).isVisible());
   assert(await page.getByText("Desktop collection: 1 → 1", {exact:false}).isVisible());
@@ -224,6 +226,13 @@ try {
      if(process.env.RECON_EXPECT_KANBAN==="1"){
       const todo=local.getByRole("region",{name:"To do column"}),progress=local.getByRole("region",{name:"In progress column"}),done=local.getByRole("region",{name:"Done column"});
       assert(await todo.isVisible()&&await progress.isVisible()&&await done.isVisible());
+      const sourcePalette=JSON.parse(await local.locator("#spec").textContent()).paletteReference;
+      assert(sourcePalette.background&&sourcePalette.navigation,"Live board palette evidence missing");
+      const generatedPalette=await local.evaluate(()=>({body:getComputedStyle(document.body).backgroundColor,nav:getComputedStyle(document.querySelector("aside")).backgroundColor}));
+      assert.equal(colorHex(generatedPalette.body),sourcePalette.background);
+      assert.equal(colorHex(generatedPalette.nav),sourcePalette.navigation);
+      assert(await page.getByRole("heading",{name:"Measured color comparison"}).isVisible());
+
       assert.equal(await local.locator("article").count(),0);
       await local.getByLabel("New task").fill("Build the demo");await local.getByRole("button",{name:"Add task"}).click();
       const card=todo.locator("article").filter({has:local.getByRole("heading",{name:"Build the demo",exact:true})});

@@ -186,6 +186,16 @@ assert.equal(comparisonResult.visualAudit.find(x=>x.label==="Desktop body").stat
 assert.equal(comparisonResult.visualAudit.find(x=>x.label==="Mobile heading").source,18);
 assert.equal(comparisonResult.visualAudit.find(x=>x.label==="Mobile heading").output,24);
 console.log("PASS: measured source-vs-export typography, including an explicit mismatch");
+const paletteSource=await observeHtml('<title>Palette reference</title><style>html{background:#f3f5f7}header{background:#263849;color:#fff;height:60px}article{background:#192c3e;color:#192c3e}button{background:#aadbee;color:#123456}</style><header>Nav</header><main><h1>Palette reference</h1><article><h2>Alpha</h2><button>Open item</button></article><article><h2>Beta</h2></article></main>',"https://palette.example/");
+const paletteResult=renderStandalone(paletteSource);
+const paletteChecks=await verifyStandalone(paletteResult);
+assert.equal(paletteChecks.status,"local-checks-passed",JSON.stringify(paletteChecks));
+for(const label of ["Page background","Card surface","Navigation surface"])assert.equal(paletteChecks.paletteAudit.find(x=>x.label===label).status,"match",JSON.stringify(paletteChecks.paletteAudit));
+assert.equal(paletteChecks.paletteAudit.find(x=>x.label==="Card text").status,"different");
+const gradientSource=await observeHtml('<title>Gradient</title><style>body,article,button{background:#123456 linear-gradient(red,blue)}</style><main><h1>Gradient</h1><article><h2>Example</h2><button>Open</button></article></main>',"https://gradient.example/");
+assert.equal(gradientSource.colors.background,"");assert.equal(gradientSource.colors.accent,"");assert.equal(gradientSource.colors.surface,"");
+console.log("PASS: measured palette tokens from root, navigation and card, accessible contrast adjustment and gradient exclusion");
+
 
 const microdata=await observeHtml('<title>Quotation directory</title><main><h1>Quotation directory</h1><div itemscope itemtype="http://schema.org/Quotation"><span itemprop="text">Owned mock quoted body must not be copied</span><small itemprop="author">Test Author A</small></div><div itemscope itemtype="https://schema.org/Quotation"><span itemprop="text">Another mock quoted body</span><small itemprop="author">Test Author B</small></div><div itemscope itemtype="https://schema.org/Quotation"><small itemprop="author" hidden>Hidden author</small></div><div class="quote"><span class="text">Third mock quoted body</span><small class="author">Test Author C</small></div><div class="quote"><span class="text">Fourth mock quoted body</span><small class="author" hidden>Hidden class author</small></div><div class="quote"><small class="author">Unsubstantiated class author</small></div></main>',"https://fixture.example/quotes");
 assert.deepEqual(microdata.records,[{label:"Test Author A",group:"Quoted authors"},{label:"Test Author B",group:"Quoted authors"},{label:"Test Author C",group:"Quoted authors"}]);

@@ -468,3 +468,19 @@ test("known Kanban stays local and omits source task labels from export",async()
  const plan=await planReconstruction(e,{env:{RECON_MODEL_ENABLED:"1",RECON_MODEL_NAME:"fake",RECON_MODEL_BASE_URL:"https://example.com/v1"},fetchImpl:async()=>{throw Error("No provider call expected")}});
  assert.equal(plan.planning.modelAttempted,false);assert(!renderStandalone(e,plan).html.includes("Secret task marker"));
 });
+
+
+import {colorHex,paletteReference} from "../lib/reconstruction/spec.mjs";
+import {comparePalette} from "../lib/reconstruction/verify.mjs";
+test("opaque palette tokens are bounded, preserve contrast and report mismatch",()=>{
+ assert.equal(colorHex("rgb(12, 34, 56)"),"#0c2238");assert.equal(colorHex("#abc"),"#aabbcc");
+ for(const bad of ["rgb(999,0,0)","rgba(1,2,3,0.3)","red;url(https://example.com/x)","linear-gradient(red, blue)"])assert.equal(colorHex(bad),null);
+ const evidence={url:"https://example.com/catalog",title:"Reference",colors:{background:"#fafafa",text:"#111111",surface:"#202030",surfaceText:"#202030",navigation:"#334455",navigationText:"#fff",accent:"#ddeeaa",accentText:"#222"}};
+ const result=renderStandalone(evidence);
+ assert.equal(result.spec.theme.surface,"#202030");assert.equal(result.spec.theme.surfaceText,"#ffffff");
+ assert.equal(result.spec.theme.navigation,"#334455");assert.equal(result.spec.theme.navigationText,"#ffffff");
+ const audit=comparePalette(paletteReference(evidence),result.spec.theme);
+ assert.equal(audit.find(x=>x.label==="Card surface").status,"match");
+ assert.equal(audit.find(x=>x.label==="Card text").status,"different");
+ assert(!renderStandalone({...evidence,colors:{surface:"red;url(https://evil.example)"}}).html.includes("evil.example"));
+});

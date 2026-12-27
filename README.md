@@ -173,3 +173,7 @@ A complete visible native table with two or more explicit sortable header button
 ### Local Kanban board
 
 A clearly identified Kanban/task board with visible To Do (or Backlog), In Progress, and Done (or Completed) headings and task creation evidence can produce an empty local board with three status lanes. Add, edit, delete, move cards by drag-and-drop or by the accessible status selector, and reload the same export to retain local state. No source task data or collaboration backend is imported into the runtime; board planning stays local without invoking the optional model.
+
+### Measured visual palette
+
+The source body/root, visible opaque card surface, navigation surface and first visible solid button can contribute validated RGB color tokens. Generated text colors may differ to improve contrast. The result compares measured opaque RGB source and generated browser values independently from typography and layout; missing values remain unobserved, and gradients, images, original CSS, exact component design and pixel parity are not reproduced.
