@@ -112,7 +112,7 @@ test("semantic collection records enable independent composable navigation",()=>
  const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
  const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
  assert.equal(spec.profile,"content");
- assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,tabs:[],calculator:false,tableColumns:[]});
+ assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
  assert.equal(spec.content.headings.length,9);
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
@@ -451,4 +451,20 @@ test("sortable table planner validates complete nonsensitive schema and preserve
   assert.deepEqual(inferSpec({...e,tableColumns:bad}).extensions.tableColumns,[]);
  }
  assert.deepEqual(inferSpec({...e,title:"Patient table"}).extensions.tableColumns,[]);
+});
+
+
+test("Kanban requires visible status lanes and task creation evidence",()=>{
+ const e={url:"https://example.com/board",title:"Kanban Board",headings:["My board","To Do","In Progress","Done"],controls:["+ Add New Task"]};
+ const spec=inferSpec(e);assert.equal(spec.profile,"workspace");assert(spec.extensions.kanban);assert.equal(spec.extensions.taskList,false);
+ assert.equal(inferSpec({...e,controls:[]}).extensions.kanban,false);
+ assert.equal(inferSpec({...e,headings:["My board","To Do","Done"]}).extensions.kanban,false);
+ assert.equal(inferSpec({...e,title:"Generic dashboard",headings:["To Do","In Progress","Done"]}).extensions.kanban,false);
+ assert.equal(inferSpec(e,{profile:"content",layout:"list"}).profile,"workspace");
+});
+
+test("known Kanban stays local and omits source task labels from export",async()=>{
+ const e={url:"https://example.com/board",title:"Kanban Board",headings:["To Do","In Progress","Done","Secret task marker"],controls:["Add New Task"],description:"Secret task marker",records:[{label:"Secret task marker"}]};
+ const plan=await planReconstruction(e,{env:{RECON_MODEL_ENABLED:"1",RECON_MODEL_NAME:"fake",RECON_MODEL_BASE_URL:"https://example.com/v1"},fetchImpl:async()=>{throw Error("No provider call expected")}});
+ assert.equal(plan.planning.modelAttempted,false);assert(!renderStandalone(e,plan).html.includes("Secret task marker"));
 });

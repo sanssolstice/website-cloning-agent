@@ -169,3 +169,7 @@ claiming it passed; it is not a reproduction of TodoMVC's code or backend.
 ### Sortable public data tables
 
 A complete visible native table with two or more explicit sortable header buttons can produce an independent table with observed column labels, synthetic example rows, accessible ascending/descending sorting and local filtering. No source table cells, original values, sort implementation or private records are imported. Unsupported/complex tables (including merged cells) are not mapped by this module.
+
+### Local Kanban board
+
+A clearly identified Kanban/task board with visible To Do (or Backlog), In Progress, and Done (or Completed) headings and task creation evidence can produce an empty local board with three status lanes. Add, edit, delete, move cards by drag-and-drop or by the accessible status selector, and reload the same export to retain local state. No source task data or collaboration backend is imported into the runtime; board planning stays local without invoking the optional model.

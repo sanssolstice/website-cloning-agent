@@ -84,6 +84,14 @@ try {
  assert(!JSON.stringify(tableResult).includes("PRIVATE_ROW_CONTROL"));
  assert(!JSON.stringify(tableResult).includes("PRIVATE_ROW_LINK"));
  console.log("PASS: production API reconstructs sortable native table with synthetic rows only");
+ const boardMarkup='<title>Kanban board</title><main><h1>Kanban board</h1><button>Add New Task</button><section><h2>To Do</h2><article><h3>UNIMPORTED_TASK</h3></article></section><section><h2>In Progress</h2></section><section><h2>Done</h2></section></main>';
+ const boardResponse=await postSnapshot({url:"https://fixture.invalid/board",snapshot:boardMarkup,permissionConfirmed:true});
+ assert.equal(boardResponse.status,200);
+ const boardResult=await boardResponse.json();
+ assert(boardResult.spec.extensions.kanban);assert(!boardResult.html.includes("UNIMPORTED_TASK"));assert(!JSON.stringify(boardResult.projectFiles).includes("UNIMPORTED_TASK"));
+ assert.equal(boardResult.validation.status,"local-checks-passed",JSON.stringify(boardResult.validation));
+ assert(boardResult.validation.checks.some(x=>x.name==="Kanban drag moves task"&&x.passed));
+ console.log("PASS: production API recognizes Kanban and verifies real drag/status interaction");
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true});
  try{
   const page=await browser.newPage();
@@ -213,7 +221,22 @@ try {
      const transferred=page.waitForEvent("download");await download.click();
      const file=join(temp,"standalone.html");await (await transferred).saveAs(file);
      const local=await context.newPage();await local.goto(pathToFileURL(file).href);
-     if(process.env.RECON_EXPECT_TABLE==="1"){
+     if(process.env.RECON_EXPECT_KANBAN==="1"){
+      const todo=local.getByRole("region",{name:"To do column"}),progress=local.getByRole("region",{name:"In progress column"}),done=local.getByRole("region",{name:"Done column"});
+      assert(await todo.isVisible()&&await progress.isVisible()&&await done.isVisible());
+      assert.equal(await local.locator("article").count(),0);
+      await local.getByLabel("New task").fill("Build the demo");await local.getByRole("button",{name:"Add task"}).click();
+      const card=todo.locator("article").filter({has:local.getByRole("heading",{name:"Build the demo",exact:true})});
+      assert.equal(await card.count(),1);await card.dragTo(progress);
+      const status=local.getByLabel("Task status: Build the demo");
+      assert.equal(await status.inputValue(),"In progress");assert.equal(await progress.locator("article").count(),1);
+      await status.selectOption("Done");assert.equal(await done.locator("article").count(),1);
+      await local.reload();assert.equal(await status.inputValue(),"Done");
+      assert.equal(await done.locator("article").count(),1);
+      await local.setViewportSize({width:390,height:844});assert(await local.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await done.getByRole("button",{name:"Delete",exact:true}).click();await local.reload();assert.equal(await local.locator("article").count(),0);
+      console.log("PASS: live Kanban URL, offline task creation, drag, accessible status move, reload, mobile layout and delete");
+     }else if(process.env.RECON_EXPECT_TABLE==="1"){
       const section=local.getByRole("region",{name:"Local data table"}),columns=section.getByRole("columnheader");
       assert(await section.isVisible());assert(await columns.count()>=3);
       assert(await section.getByText(/Every row is synthetic/).isVisible());
