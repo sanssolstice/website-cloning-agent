@@ -22,6 +22,7 @@ limitations. A new commit is not verified by CI from an older commit.
 | Model | Deterministic and mock-provider fallback/limits tested; real provider inference must be labeled unverified until an authorized benchmark is run |
 | Dependency advisories | Clean locked install and `npm audit --audit-level=high`; no unresolved known high/critical runtime or development findings at the tested date |
 | Failure/security | Private/invalid addresses, invalid or oversize payload, unsafe redirect/resource restrictions, loopback Host and origin checks, timeout/error handling; no credentials or protected media in exports |
+| First run | Production dashboard built-in sample with no source/model requests, download and offline state; independent human usability remains a separate manual gate |
 | Documentation | Working commands, no-key workflow, limits, support matrix, troubleshooting; known failures explained |
 
 ## Current support boundaries

@@ -97,6 +97,46 @@ try {
  try{
   const page=await browser.newPage();
   await page.goto(base);await page.waitForURL("**/reconstruct");
+  // Exercise the first-time path through the actual production UI, without
+  // live source access, a model key, or a pre-created result.
+  if(!process.env.RECON_SMOKE_URL){
+   const calls=[];const track=req=>{if(req.url()===base+"/api/reconstruct"&&req.method()==="POST")calls.push({body:req.postDataJSON(),headers:req.headers()});};
+   page.on("request",track);
+   await page.getByRole("button",{name:"Fill bookstore URL"}).click();
+   assert.equal(await page.getByLabel("Public website URL").inputValue(),"https://books.toscrape.com/");
+   await page.getByRole("button",{name:"Fill task app URL"}).click();
+   assert.equal(await page.getByLabel("Public website URL").inputValue(),"https://todomvc.com/examples/closure/");
+   assert.equal(calls.length,0,"Choosing examples must not request a source");
+   await page.getByLabel("Public website URL").fill("");
+   await page.getByRole("button",{name:"Try built-in offline demo"}).click();
+   await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).waitFor({timeout:60000});
+   assert(await page.getByText("Built-in demo: original synthetic HTML, processed locally. No website or model request was made.",{exact:true}).isVisible());
+   assert.equal(calls.length,1);assert.equal(calls[0].headers["x-recon-input"],"snapshot");assert.equal(calls[0].body.url,"https://demo.invalid/reading");
+   assert.equal(calls[0].body.permissionConfirmed,true);
+   assert(await page.getByText(/Planner: deterministic/).isVisible());
+   assert.equal(await page.getByLabel("Public website URL").inputValue(),"");
+   const frame=page.frameLocator('iframe[title="Isolated functional prototype"]');
+   await frame.getByLabel("Search").fill("Field notes");
+   assert.equal(await frame.locator("article").count(),1);
+   const demoDir=await mkdtemp(join(tmpdir(),"recon-first-run-")),demoOffline=await browser.newContext({offline:true,viewport:{width:390,height:844}});
+   try{
+    const transfer=page.waitForEvent("download");await page.getByRole("button",{name:"Download standalone HTML"}).click();
+    const file=join(demoDir,"first-demo.html");await (await transfer).saveAs(file);
+    const local=await demoOffline.newPage(),external=[];local.on("request",r=>{if(/^https?:/i.test(r.url()))external.push(r.url());});
+    await local.goto(pathToFileURL(file).href);
+    await local.getByLabel("Search").fill("Field notes");
+    await local.getByRole("button",{name:"Save",exact:true}).click();
+    await local.getByRole("checkbox",{name:"Choose a note"}).check();
+    await local.reload();await local.getByRole("button",{name:"Saved",exact:true}).click();
+    assert.equal(await local.locator("article h3").textContent(),"Field notes");
+    assert(await local.getByRole("checkbox",{name:"Choose a note"}).isChecked());
+    assert(await local.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.deepEqual(external,[]);
+   }finally{await demoOffline.close();await rm(demoDir,{recursive:true,force:true});}
+   page.off("request",track);
+   console.log("PASS: first-run offline sample through production UI, no model/source request, example URL fill only, real download and persistent offline state");
+  }
+
   await page.getByLabel("Public website URL").fill("http://127.0.0.1");
   await page.getByRole("button",{name:"Reconstruct",exact:true}).click();
   await page.locator("p[role=alert]").waitFor();assert((await page.locator("p[role=alert]").textContent()).includes("Private"));
