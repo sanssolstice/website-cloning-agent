@@ -484,3 +484,47 @@ test("opaque palette tokens are bounded, preserve contrast and report mismatch",
  assert.equal(audit.find(x=>x.label==="Card text").status,"different");
  assert(!renderStandalone({...evidence,colors:{surface:"red;url(https://evil.example)"}}).html.includes("evil.example"));
 });
+
+import {withSourceBudget,checkSourceBudget,SOURCE_BUDGET_ERROR} from "../lib/reconstruction/source-budget.mjs";
+test("shared network budget refuses any new DNS work and discards late answers",async()=>{
+ const controller=new AbortController();let starts=0,finish;
+ const first=withSourceBudget(()=>{starts++;return new Promise(r=>{finish=r;});},controller.signal);
+ await Promise.resolve();controller.abort();
+ await assert.rejects(first,{message:SOURCE_BUDGET_ERROR});
+ finish([{address:"8.8.8.8"}]);
+ assert.throws(()=>checkSourceBudget(controller.signal),{message:SOURCE_BUDGET_ERROR});
+ await assert.rejects(withSourceBudget(()=>{starts++;return [];},controller.signal),{message:SOURCE_BUDGET_ERROR});
+ assert.equal(starts,1);
+});
+test("individual DNS timeout and shared deadline are independently bounded",async()=>{
+ const controller=new AbortController();
+ await assert.rejects(withSourceBudget(()=>new Promise(()=>{}),controller.signal,10),{message:"Source DNS lookup timed out."});
+ assert.deepEqual(await withSourceBudget(()=>Promise.resolve(["test"]),controller.signal),["test"]);
+ const next=withSourceBudget(()=>new Promise(()=>{}),controller.signal);controller.abort();
+ await assert.rejects(next,{message:SOURCE_BUDGET_ERROR});
+});
+
+import {requestPinnedResource} from "../lib/reconstruction/capture.mjs";
+test("source transport aborts a stalled response and closes unused redirect/error bodies",async()=>{
+ let closed=[],seen=[];
+ const server=createServer((req,res)=>{
+   seen.push(req.url);res.on("close",()=>closed.push(req.url));
+   if(req.url==="/redirect")res.writeHead(302,{location:"/not-followed"});
+   else if(req.url==="/invalid")res.writeHead(503,{"Content-Type":"text/html"});
+   else if(req.url==="/ok"){res.writeHead(200,{"Content-Type":"text/html"});res.end("<h1>OK</h1>");return;}
+   else res.writeHead(200,{"Content-Type":"text/html"});
+   res.write("partial response"); // deliberately never ends
+ });
+ await new Promise(r=>server.listen(0,"127.0.0.1",r));
+ const url=path=>new URL(`http://127.0.0.1:${server.address().port}${path}`);
+ const request=(path,signal)=>requestPinnedResource(url(path),"127.0.0.1","html",signal);
+ try{
+   const redirect=await request("/redirect",AbortSignal.timeout(1000));assert.equal(redirect.redirect,url("/not-followed").href);
+   await assert.rejects(request("/invalid",AbortSignal.timeout(1000)),{message:"Source did not return accessible HTML."});
+   await assert.rejects(request("/slow",AbortSignal.timeout(150)),{message:SOURCE_BUDGET_ERROR});
+   assert.equal((await request("/ok",AbortSignal.timeout(1000))).html,"<h1>OK</h1>");
+   for(let n=0;n<20&&closed.length<4;n++)await new Promise(r=>setTimeout(r,20));
+   assert.deepEqual(seen,["/redirect","/invalid","/slow","/ok"]);
+   assert.deepEqual(closed.sort(),["/invalid","/ok","/redirect","/slow"]);
+ }finally{await new Promise(r=>{server.closeAllConnections();server.close(r);});}
+});
