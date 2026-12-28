@@ -1,0 +1,38 @@
+# Support and verification matrix
+
+Scope: local developer beta candidate, not a general-purpose production clone.
+A **live URL check** means an independent CI job captured a permissioned public
+example and tested the exported interaction. A **fixture check** uses original
+synthetic HTML/evidence. Neither means the original site's behavior was replayed.
+All exports use independent controlled code; stored state belongs to the export.
+
+| Capability | Independent behavior | Evidence before this revision | Not reconstructed |
+| --- | --- | --- | --- |
+| Music | Original synthetic audio, player/seek, playlist CRUD, queue, repeat/shuffle, favorites | Browser fixtures (Linux/Windows) | Actual songs, artist catalog, recommendations, accounts |
+| Commerce | Catalog search, category filter, details, quantity, cart, demo order | [Books to Scrape, Linux/Windows](verified-examples.md) | Real prices, inventory, payment, orders |
+| Tasks | Empty local task list, create/complete/delete, filters and bulk actions | [TodoMVC, Linux](verified-examples.md) | Existing tasks, user accounts, original app state |
+| Kanban | Empty board, create/edit/delete, drag/drop and status controls | [Public Kanban demo, Linux](verified-examples.md) | Source cards, team sync, remote data |
+| Analytics | Sample metric totals, date filters, chart, metric search | Browser fixtures (Linux/Windows) | Source metrics, arbitrary chart/formula behavior |
+| Content and linked pages | Search, group filter, local record outlines, pagination and saved labels | [Quotes sandbox and linked tag page, Linux](verified-examples.md) | Quotation/article bodies, unobserved pages, original link actions |
+| ARIA tabs | Local click and keyboard activation | [W3C tabs example, Linux](verified-examples.md) | Original tab panels, hidden source state |
+| Sortable native table | Visible column labels, synthetic rows, sortable header buttons and local search | [W3C sortable table example, Linux](verified-examples.md) | Original cells, private records, complex table structures |
+| Arithmetic calculator | Complete visible keypad, operator precedence, keyboard, divide-by-zero handling | [Public basic calculator, Linux](verified-examples.md) | Arbitrary custom, scientific and financial formulas |
+| Unit converters | Temperature, distance and mass, both directions | Browser fixtures (Linux/Windows) | Exchange rates, source service APIs and other units |
+| Checklist | Explicit visible public labels, completion and reset | Browser fixtures (Linux/Windows) | Source completion state and consent/account forms |
+| FAQ and local ordering | Expandable demo help; local title sort | Browser fixtures, composed workflows | Original FAQ answers, backend sorting semantics |
+| Visual tokens | Measured typography, palette, layout counts; mobile/desktop checks | [Bookstore and Kanban live checks](verified-examples.md), synthetic fixtures | Pixel parity, complex animations, external fonts and images |
+| Dynamic JavaScript | Explicit opt-in networkless Linux Docker worker, bounded prepared scripts | [JavaScript Quotes sandbox, Linux](verified-examples.md) | Arbitrary module graph, live API data, source interaction replay |
+| Provider planning | Optional server-configured OpenAI-compatible endpoint; constrained renderer/module decisions; local fallback | Mock HTTP provider tests and synthetic planner benchmark | Live model quality, provider-specific compatibility or unlimited cost |
+| Portable export | Standalone HTML; editable HTML/CSS/JS ZIP with dependency-free loopback server | [Windows/Linux export checks](verified-examples.md) | Production hosting, authentication and shared persistence |
+
+Latest confirmed historical baseline for these capabilities: [CI run 52218409369](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52218409369), commit `14e7ca0f672f626c0aafa6192c2808cfec581cb8`. Subsequent commits need their own independent CI result. Standard install, unit, browser, API and build regressions run on Windows and Linux; only bookstore is a direct live gate on Windows. The optional isolated renderer is Linux Docker only. macOS has not been independently verified.
+
+## Failure behavior
+
+- Enter a permissioned public HTTP(S) URL with no query or fragment; private or special-use addresses, unsafe redirects and unsupported responses fail explicitly. Do not use private or signed path-based URLs.
+- Static capture has limited coverage on client-rendered shells. A permissioned rendered HTML snapshot can help without executing source scripts or sending its data to a provider. The isolated worker is experimental and separately opt-in.
+- Source network has one shared 45-second deadline; optional failures can retain partial evidence. Browser/model/verification have separate limits. A failed or incomplete local check remains visible; it does not establish source parity.
+- A valid model response does not prove real-world accuracy. The no-key baseline is tested independently; no paid provider is required or automatically called.
+- The app is loopback-only and lacks production authentication, tenant isolation and hardened deployment controls. Do not expose it publicly.
+
+Start with [verified examples](verified-examples.md), read [release gates](beta-release-checklist.md), and use [troubleshooting](../README.md) when a source fails. Report unsupported or partially supported features as such, not as a successful full clone.

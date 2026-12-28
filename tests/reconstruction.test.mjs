@@ -357,12 +357,12 @@ test("local model timeout defaults differ from remote, and operator limits are b
 });
 test("single-case model benchmark calls only the selected synthetic fixture",async()=>{
  const {execFile}=await import("node:child_process"),{promisify}=await import("node:util"),run=promisify(execFile);
- const requests=[];
+ const requests=[];let invalid=false;
  const server=createServer(async(req,res)=>{
   let raw="";for await(const chunk of req)raw+=chunk;
   requests.push(JSON.parse(raw));
   res.setHeader("Content-Type","application/json");
-  res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({profile:"content",layout:"list",evidenceIndices:[0],workflowOrder:["conversion","collection","help"]})}}]}));
+  res.end(JSON.stringify({choices:[{message:{content:invalid?"not JSON":JSON.stringify({profile:"content",layout:"list",evidenceIndices:[0],workflowOrder:["conversion","collection","help"]})}}]}));
  });
  await new Promise(r=>server.listen(0,"127.0.0.1",r));
  const env={...process.env,RECON_MODEL_ENABLED:"1",RECON_MODEL_BENCHMARK_ALLOW:"1",RECON_MODEL_BASE_URL:"http://127.0.0.1:"+server.address().port+"/v1",RECON_MODEL_NAME:"mock",RECON_MODEL_API_KEY:"",RECON_MODEL_MAX_CALLS_PER_DAY:"5",RECON_MODEL_TIMEOUT_MS:"5000"};
@@ -370,11 +370,16 @@ test("single-case model benchmark calls only the selected synthetic fixture",asy
  try{
   const {stdout}=await run(process.execPath,[script,"--provider","--case=converter-guide"],{env,timeout:15000});
   const result=JSON.parse(stdout.trim().split(/\n/).at(-1));
-  assert.equal(result.fixtures,10);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
+  assert.equal(result.fixtures,17);assert.equal(result.baselineCapabilitiesCorrect,17);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
   assert.match(requests[0].messages[1].content,/Unit converter/);
   await assert.rejects(run(process.execPath,[script,"--provider","--case=unknown"],{env,timeout:15000}));
   const baseline=await run(process.execPath,[script],{env,timeout:15000});
   assert.equal(JSON.parse(baseline.stdout.trim().split(/\n/).at(-1)).attempted,0);assert.equal(requests.length,1);
+  invalid=true;
+  await assert.rejects(run(process.execPath,[script,"--provider","--case=converter-guide"],{env,timeout:15000}),error=>{
+    assert.equal(error.code,2);const summary=JSON.parse(error.stdout.trim().split(/\n/).at(-1));
+    assert.equal(summary.attempted,1);assert.equal(summary.modelAssisted,0);assert.equal(summary.assistedCapabilitiesCorrect,0);return true;
+  });assert.equal(requests.length,2);
  }finally{await new Promise(r=>{server.closeAllConnections();server.close(r);});}
 });
 
@@ -527,4 +532,23 @@ test("source transport aborts a stalled response and closes unused redirect/erro
    assert.deepEqual(seen,["/redirect","/invalid","/slow","/ok"]);
    assert.deepEqual(closed.sort(),["/invalid","/ok","/redirect","/slow"]);
  }finally{await new Promise(r=>{server.closeAllConnections();server.close(r);});}
+});
+
+test("model cannot erase structurally observed task, catalog or grouped collection workflows",async()=>{
+ const env={RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock"};
+ const cases=[
+  [{title:"Tasks",headings:["Tasks","Store"],taskEntry:true},"commerce","task-list"],
+  [{title:"Product catalog",controls:["Add to cart"],headings:["Product catalog","Music albums"],productRecords:[{label:"Notebook"},{label:"Desk tray"}]},"music","observed-catalog"],
+  [{title:"Reference tabs",headings:["Tasks"],tabs:["Overview","Examples"],records:[{label:"Alpha",group:"Class A"},{label:"Beta",group:"Class B"}]},"workspace","group-filter"],
+ ];
+ for(const [input,proposed,required] of cases){
+  const evidence={url:"https://fixture.example/",...input};
+  const signals=modelEvidence(evidence);const idx=proposed==="commerce"?signals.indexOf("Store"):proposed==="music"?signals.indexOf("Music albums"):signals.indexOf("Tasks");
+  let request;
+  const mock=async(_url,options)=>{request=JSON.parse(JSON.parse(options.body).messages[1].content);return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify({profile:proposed,layout:"list",evidenceIndices:[idx],workflowOrder:input.tabs?["tabs","collection"]:["collection"]})}}]}));};
+  const result=await planReconstruction(evidence,{env,fetchImpl:mock});
+  assert.equal(request.requiredProfile,inferSpec(evidence).profile);assert(request.requiredCapabilities.includes(required));
+  assert(result.capabilities.some(c=>c.id===required));
+  assert.equal(result.planning.mode,"fallback");assert.equal(result.planning.reason,"invalid-plan");
+ }
 });
