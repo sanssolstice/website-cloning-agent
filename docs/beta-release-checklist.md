@@ -20,6 +20,7 @@ limitations. A new commit is not verified by CI from an older commit.
 | Functional checks | Actual local state changes, search, CRUD or applicable controls, offline file reload persistence; no outgoing source requests |
 | Portability | Transfer the downloaded file to a fresh browser with no network and no source cache, including a path with spaces/non-ASCII text; desktop/mobile width. Download/extract editable project ZIP on Windows/Linux, run its local server, edit data and verify behavior |
 | Model | Deterministic and mock-provider fallback/limits tested; real provider inference must be labeled unverified until an authorized benchmark is run |
+| Dependency advisories | Clean locked install and `npm audit --audit-level=high`; no unresolved known high/critical runtime or development findings at the tested date |
 | Failure/security | Private/invalid addresses, invalid or oversize payload, unsafe redirect/resource restrictions, loopback Host and origin checks, timeout/error handling; no credentials or protected media in exports |
 | Documentation | Working commands, no-key workflow, limits, support matrix, troubleshooting; known failures explained |
 

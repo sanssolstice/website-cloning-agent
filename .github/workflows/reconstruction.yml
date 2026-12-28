@@ -26,6 +26,8 @@ jobs:
         with:
           node-version: "24"
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Dependency advisory gate (runtime and development)
+        run: npm audit --audit-level=high
       - run: npx playwright install --with-deps chromium
       - run: npm run lint
       - run: npm run check:setup
