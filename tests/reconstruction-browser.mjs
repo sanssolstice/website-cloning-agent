@@ -359,3 +359,22 @@ assert(!disclosureResult.html.includes("PRIVATE_ANSWER_MARKER")&&!disclosureResu
 const disclosureReport=await verifyStandalone(disclosureResult);assert.equal(disclosureReport.status,"local-checks-passed",JSON.stringify(disclosureReport));
 assert(disclosureReport.checks.some(c=>c.name==="Disclosure collapse preserves other open topic"&&c.passed));
 console.log("PASS: native and ARIA FAQ labels, model-free accessible independent disclosure state; no source answers or initial expanded state imported");
+
+// Own a dummy loopback listener and assert no TCP connection at all, not
+// merely no successful HTTP request. Source URL is synthetic; no private
+// URL is submitted to production capture or used as a network destination.
+let attemptedConnections=0,attemptedRequests=0;
+const captureProbe=createServer((_req,res)=>{attemptedRequests++;res.writeHead(200).end("probe");});
+captureProbe.on("connection",()=>attemptedConnections++);
+await new Promise(r=>captureProbe.listen(0,"127.0.0.1",r));
+const probe="http://127.0.0.1:"+captureProbe.address().port;
+try{
+ const hostileMarkup=`<!doctype html><html><head><title>Offline observation</title><link rel="preconnect" href="${probe}"><link rel="dns-prefetch" href="${probe}"><link rel="prefetch" href="${probe}/prefetch"><link rel="prerender" href="${probe}/prerender"><link rel="stylesheet" href="/theme.css"><meta http-equiv="refresh" content="0;url=${probe}/refresh"><style>@import url('${probe}/css');body{font-size:17px;background-image:url('${probe}/background')}</style></head><body><main><h1>Visible sample</h1><img src="${probe}/image" alt="Sample"><iframe src="${probe}/frame"></iframe><object data="${probe}/object"></object><script src="${probe}/script"></script><script>fetch('${probe}/fetch')</script></main></body></html>`;
+ const loaded=[];
+ const captured=await observeHtml(hostileMarkup,"https://fixture.example/",async(url)=>{loaded.push(url);return `@import url('${probe}/linked-import');h1{font-size:36px}`;});
+ assert.deepEqual(loaded,["https://fixture.example/theme.css"]);
+ assert.equal(captured.title,"Offline observation");assert(captured.headings.includes("Visible sample"));assert.equal(captured.visual.headingSize,36);
+ assert.equal(attemptedConnections,0,"Unexpected browser connection to owned probe");assert.equal(attemptedRequests,0);
+ const exported=renderStandalone(captured);assert(!exported.html.includes(probe));
+ console.log("PASS: static observation denies speculative hints, refresh, scripts, frames, images and CSS subresources; owned network probe received zero connections, approved CSS still observed");
+}finally{await new Promise(r=>{captureProbe.closeAllConnections();captureProbe.close(r);});}

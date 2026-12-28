@@ -561,3 +561,21 @@ test("FAQ disclosure plans require distinct safe short labels and explicit FAQ i
  for(const bad of [["Only one"],["Duplicate","Duplicate"],["How to start?","Password"],["How to start?","<markup>"],["How to start?","x@example.com"]])assert.deepEqual(inferSpec({...base,disclosures:bad}).extensions.disclosures,[]);
  assert.deepEqual(inferSpec({...base,title:"General information"}).extensions.disclosures,[]);
 });
+
+import {inertObservationMarkup} from "../lib/reconstruction/inert-markup.mjs";
+test("source markup is prepared before browser observation: remove speculative hints, refresh and base",()=>{
+ const raw='<HTML><HEAD><LINK REL="PrEconnect" href="https://hint.example/"><link rel="dns-prefetch" href="https://dns.example/"><link rel="stylesheet prefetch" href="/local.css"><meta http-equiv=" ReFrEsH " content="0; url=https://refresh.example/"><base href="https://base.example/"><script type="application/ld+json">{"@type":"ItemList"}</script></HEAD><BODY><noscript><h1>Readable</h1></noscript></BODY></HTML>';
+ const result=inertObservationMarkup(raw);assert.match(result,/Content-Security-Policy/i);assert.match(result,/default-src 'none'/);assert.doesNotMatch(result,/hint\.example|dns\.example|refresh\.example|base\.example|rel="stylesheet prefetch"/i);
+ assert.match(result,/rel="stylesheet" href="\/local.css"/);assert.match(result,/ItemList/);assert.match(result,/<noscript><h1>Readable<\/h1><\/noscript>/);
+});
+
+test("one-shot source transport connects to the supplied validated IP, retaining the requested host",async()=>{
+ // Own the loopback endpoint; .invalid is only a synthetic Host header.
+ let observedHost="";const server=createServer((req,res)=>{observedHost=req.headers.host;res.writeHead(200,{"Content-Type":"text/html"});res.end("owned fixture");});
+ await new Promise(r=>server.listen(0,"127.0.0.1",r));
+ try{
+  const url=new URL(`http://fixture.invalid:${server.address().port}/`);
+  const result=await requestPinnedResource(url,"127.0.0.1","html",AbortSignal.timeout(1000));
+  assert.equal(result.html,"owned fixture");assert.equal(observedHost,url.host);
+ }finally{await new Promise(r=>{server.closeAllConnections();server.close(r);});}
+});

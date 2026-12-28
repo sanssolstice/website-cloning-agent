@@ -13,6 +13,11 @@ not an authenticated multi-tenant service.
 - Capture validates public IPv4 DNS results and HTTP(S) destinations, checks
   redirects, bounds input/response sizes and source network time, and blocks
   source script execution and unrestricted browser requests by default.
+  Static capture removes automatic refresh, base tags and speculative
+  connection hints before Chromium sees the markup, inserts a restrictive CSP,
+  enables offline mode, and intercepts requests. Source transport avoids pooled
+  connections so the validated DNS result governs each request. An owned local
+  connection probe checks this behavior; it does not prove universal isolation.
   These controls are not an independent hardened network firewall or a
   guarantee against unknown browser/framework vulnerabilities.
 - The optional isolated renderer processes untrusted scripts in a restricted,
