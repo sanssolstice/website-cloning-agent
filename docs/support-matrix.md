@@ -19,13 +19,13 @@ All exports use independent controlled code; stored state belongs to the export.
 | Arithmetic calculator | Complete visible keypad, operator precedence, keyboard, divide-by-zero handling | [Public basic calculator, Linux](verified-examples.md) | Arbitrary custom, scientific and financial formulas |
 | Unit converters | Temperature, distance and mass, both directions | Browser fixtures (Linux/Windows) | Exchange rates, source service APIs and other units |
 | Checklist | Explicit visible public labels, completion and reset | Browser fixtures (Linux/Windows) | Source completion state and consent/account forms |
-| FAQ and local ordering | Expandable demo help; local title sort | Browser fixtures, composed workflows | Original FAQ answers, backend sorting semantics |
+| FAQ and local ordering | Expandable demo help or observed safe disclosure labels; independent keyboard toggles; local title sort | Browser fixtures, newly observed downloaded W3C FAQ HTML; direct URL gate pending | Original FAQ answers, hidden state, backend sorting semantics |
 | Visual tokens | Measured typography, palette, layout counts; mobile/desktop checks | [Bookstore and Kanban live checks](verified-examples.md), synthetic fixtures | Pixel parity, complex animations, external fonts and images |
 | Dynamic JavaScript | Explicit opt-in networkless Linux Docker worker, bounded prepared scripts | [JavaScript Quotes sandbox, Linux](verified-examples.md) | Arbitrary module graph, live API data, source interaction replay |
 | Provider planning | Optional server-configured OpenAI-compatible endpoint; constrained renderer/module decisions; local fallback | Mock HTTP provider tests and synthetic planner benchmark | Live model quality, provider-specific compatibility or unlimited cost |
 | Portable export | Standalone HTML; editable HTML/CSS/JS ZIP with dependency-free loopback server | [Windows/Linux export checks](verified-examples.md) | Production hosting, authentication and shared persistence |
 
-Latest confirmed historical baseline for these capabilities: [CI run 52218409369](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52218409369), commit `14e7ca0f672f626c0aafa6192c2808cfec581cb8`. Subsequent commits need their own independent CI result. Standard install, unit, browser, API and build regressions run on Windows and Linux; only bookstore is a direct live gate on Windows. The optional isolated renderer is Linux Docker only. macOS has not been independently verified.
+Latest confirmed historical baseline for these capabilities: [CI run 52249089423](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52249089423), commit `52e9e600b1dbf703e3582f54078c6d1cfabfec45`. Subsequent commits need their own independent CI result. Standard install, unit, browser, API and build regressions run on Windows and Linux; only bookstore is a direct live gate on Windows. The optional isolated renderer is Linux Docker only. macOS has not been independently verified.
 
 ## Failure behavior
 

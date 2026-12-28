@@ -298,6 +298,18 @@ try {
       await local.getByRole("button",{name:"Browse",exact:true}).click();
       console.log("PASS: actual public catalog label through direct URL, search/detail, offline cart reload and simulated order");
      }
+     if(process.env.RECON_EXPECT_DISCLOSURE==="1"){
+      const faq=local.getByRole("region",{name:"Observed FAQ topics"}),topics=faq.locator("details");
+      assert.equal(await topics.count(),4,"Expected four independent public FAQ topic labels");
+      assert(await topics.getByText("Is there free parking on holidays?",{exact:true}).isVisible());
+      assert.equal(await topics.evaluateAll(nodes=>nodes.filter(x=>x.open).length),0);
+      await topics.nth(0).locator("summary").press("Enter");await topics.nth(1).locator("summary").press("Space");
+      assert(await topics.nth(0).evaluate(x=>x.open)&&await topics.nth(1).evaluate(x=>x.open));
+      assert(await topics.nth(0).getByText("Independent local disclosure. Original answer not imported.",{exact:true}).isVisible());
+      await topics.nth(0).locator("summary").click();assert(!(await topics.nth(0).evaluate(x=>x.open))&&await topics.nth(1).evaluate(x=>x.open));
+      await local.setViewportSize({width:390,height:844});assert(await local.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      console.log("PASS: public FAQ direct URL, four observed labels, independent click/keyboard disclosures, no imported answers");
+     }
      if(process.env.RECON_EXPECT_TABS==="1"){
       const tabs=local.getByRole("tablist",{name:"Observed tabs"}).getByRole("tab");
       assert(await tabs.count()>=3);

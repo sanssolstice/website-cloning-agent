@@ -112,7 +112,7 @@ test("semantic collection records enable independent composable navigation",()=>
  const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
  const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
  assert.equal(spec.profile,"content");
- assert.deepEqual(spec.extensions,{faq:false,sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
+ assert.deepEqual(spec.extensions,{faq:false,disclosures:[],sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
  assert.equal(spec.content.headings.length,9);
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
@@ -551,4 +551,13 @@ test("model cannot erase structurally observed task, catalog or grouped collecti
   assert(result.capabilities.some(c=>c.id===required));
   assert.equal(result.planning.mode,"fallback");assert.equal(result.planning.reason,"invalid-plan");
  }
+});
+
+test("FAQ disclosure plans require distinct safe short labels and explicit FAQ intent",()=>{
+ const base={url:"https://example.com/faq",title:"Frequently asked questions",disclosures:["How to start?","How to stop?"]};
+ const plan=inferSpec(base);assert.deepEqual(plan.extensions.disclosures,base.disclosures);assert.equal(plan.workflowOrder[0],"help");
+ assert(plan.capabilities.some(c=>c.id==="disclosure-labels"));
+ assert.equal(inferSpec({...base,headings:["Project tasks","Workspace"],links:[{label:"Project boards"}]}).profile,"content");
+ for(const bad of [["Only one"],["Duplicate","Duplicate"],["How to start?","Password"],["How to start?","<markup>"],["How to start?","x@example.com"]])assert.deepEqual(inferSpec({...base,disclosures:bad}).extensions.disclosures,[]);
+ assert.deepEqual(inferSpec({...base,title:"General information"}).extensions.disclosures,[]);
 });

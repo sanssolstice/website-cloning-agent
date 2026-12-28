@@ -351,3 +351,11 @@ try{
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 }finally{await calcBrowser.close();}
 console.log("PASS: evidence-grounded calculator works without irrelevant collection, mouse and keyboard, safe arithmetic and error recovery");
+
+const disclosureSource=await observeHtml('<title>Frequently asked questions</title><main><h1>Frequently asked questions</h1><details open><summary>How to start?</summary><p>PRIVATE_ANSWER_MARKER</p></details><button aria-expanded="false" aria-controls="panel">How to stop?</button><div id="panel" hidden>UNOBSERVED_ANSWER_MARKER</div><button aria-expanded="false" aria-controls="missing">Missing panel</button><details><summary>Account</summary><form><input></form></details></main>',"https://guide.example/faq");
+assert.deepEqual(disclosureSource.disclosures,["How to start?","How to stop?"]);
+const disclosureResult=renderStandalone(disclosureSource);
+assert(!disclosureResult.html.includes("PRIVATE_ANSWER_MARKER")&&!disclosureResult.html.includes("UNOBSERVED_ANSWER_MARKER"));
+const disclosureReport=await verifyStandalone(disclosureResult);assert.equal(disclosureReport.status,"local-checks-passed",JSON.stringify(disclosureReport));
+assert(disclosureReport.checks.some(c=>c.name==="Disclosure collapse preserves other open topic"&&c.passed));
+console.log("PASS: native and ARIA FAQ labels, model-free accessible independent disclosure state; no source answers or initial expanded state imported");

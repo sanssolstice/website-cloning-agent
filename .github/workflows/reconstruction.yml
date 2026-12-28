@@ -83,6 +83,12 @@ jobs:
           RECON_SMOKE_URL: https://mayn18.github.io/Basic-Calculator/
           RECON_SMOKE_PROFILE: content
           RECON_EXPECT_CALCULATOR: "1"
+      - name: Public W3C disclosure FAQ reconstruction
+        run: npm run test:reconstruction:api
+        env:
+          RECON_SMOKE_URL: https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-faq/
+          RECON_SMOKE_PROFILE: content
+          RECON_EXPECT_DISCLOSURE: "1"
       - name: Public client-rendered sandbox limitation
         run: npm run test:reconstruction:api
         env:
