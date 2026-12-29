@@ -25,7 +25,7 @@ All exports use independent controlled code; stored state belongs to the export.
 | Provider planning | Optional server-configured OpenAI-compatible endpoint; constrained renderer/module decisions; local fallback | Mock HTTP provider tests and synthetic planner benchmark | Live model quality, provider-specific compatibility or unlimited cost |
 | Portable export | Standalone HTML; editable HTML/CSS/JS ZIP with dependency-free loopback server | [Windows/Linux export checks](verified-examples.md) | Production hosting, authentication and shared persistence |
 
-Latest confirmed historical baseline for these capabilities: [CI run 52473774697](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52473774697), commit `4312de10ab65d7211d90993f764f9e4d15ecadd8`. Subsequent commits need their own independent CI result. Standard install, unit, browser, API and build regressions run on Windows and Linux; only bookstore is a direct live gate on Windows. The optional isolated renderer is Linux Docker only. macOS has not been independently verified.
+Latest confirmed historical baseline for these capabilities: [CI run 52511734301](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52511734301), commit `d9af25cd42bcd95d748d01099add807443e5caa7`. Subsequent commits need their own independent CI result. Standard install, unit, browser, API and build regressions run on Windows and Linux; only bookstore is a direct live gate on Windows. The optional isolated renderer is Linux Docker only. macOS has not been independently verified.
 
 ## Failure behavior
 

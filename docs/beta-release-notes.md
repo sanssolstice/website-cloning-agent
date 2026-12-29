@@ -23,10 +23,10 @@ reconstruction. The original default branch remains unchanged.
 ## Verified evidence as of December 29, 2026
 
 The previously verified remote checkpoint is
-[`4312de10`](https://github.com/sanssolstice/website-cloning-agent/commit/4312de10ab65d7211d90993f764f9e4d15ecadd8).
-[Independent CI run 52473774697](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52473774697)
+[`d9af25cd`](https://github.com/sanssolstice/website-cloning-agent/commit/d9af25cd42bcd95d748d01099add807443e5caa7).
+[Independent CI run 52511734301](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52511734301)
 passed. The run includes standard Windows and Linux clean-install checks and
-the live example jobs; see [verified examples](verified-examples.md).
+the live example jobs, including the new direct-URL combobox and slider partial-coverage checks; see [verified examples](verified-examples.md).
 This is historical evidence, not a substitute for CI on a subsequent commit.
 
 ## Before a maintainer-approved release
@@ -37,8 +37,9 @@ This is historical evidence, not a substitute for CI on a subsequent commit.
   without coaching. Automated success is not human usability validation.
 - Record real provider benchmarking separately if an authorized endpoint is
   available; until then only mock-provider behavior is verified.
-- Choose an explicit project license before advertising downstream reuse as
-  open source. Confirm release/merge scope with the maintainer.
+- The maintainer selected [MIT](../LICENSE) for the project's original code and
+  documentation. Retain third-party notices and respect separate source-content
+  rights. Confirm release/merge scope with the maintainer.
 - Do not deploy this experimental local app to the public Internet. No
   production authentication, tenant isolation, general source parity,
   arbitrary dynamic API reconstruction, protected-media copying or macOS

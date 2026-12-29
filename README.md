@@ -189,3 +189,7 @@ A clearly identified Kanban/task board with visible To Do (or Backlog), In Progr
 ### Measured visual palette
 
 The source body/root, visible opaque card surface, navigation surface and first visible solid button can contribute validated RGB color tokens. Generated text colors may differ to improve contrast. The result compares measured opaque RGB source and generated browser values independently from typography and layout; missing values remain unobserved, and gradients, images, original CSS, exact component design and pixel parity are not reproduced.
+
+## License
+
+The project's original code and documentation on this branch are available under the [MIT License](LICENSE). Keep the copyright and permission notice when redistributing copies or substantial portions. Third-party dependencies, runtime components, fonts and other materials retain their own licenses and notices, including [Playwright's Apache 2.0 license](docker/PLAYWRIGHT-LICENSE) for the isolated renderer. The MIT grant does not extend to third-party websites, their source code, brands, media, assets, content or data, nor does it grant permission to access or reproduce them. Use only material you are authorized to process and redistribute.
