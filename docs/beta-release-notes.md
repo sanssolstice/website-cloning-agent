@@ -1,0 +1,47 @@
+# Functional Reconstruction: local beta release candidate (draft)
+
+This is a **draft**, not a release tag or a claim of arbitrary website
+reconstruction. The original default branch remains unchanged.
+
+## What the upgrade provides
+
+- Public HTTP(S) URL capture with bounded navigation discovery, no source
+  accounts or protected assets, and measured approximate visual adaptation.
+- Evidence-driven independent interactive prototypes: collections and catalog,
+  task list and Kanban, locally generated audio/player workflows, analytics
+  examples, basic arithmetic, unit conversion, checklist, tabs, table sorting
+  and FAQ disclosures. See the [support matrix](support-matrix.md) for the
+  narrower supported behavior and actual test provenance.
+- Download a standalone HTML file or editable dependency-free project ZIP.
+  The export owns its state and does not depend on the source at runtime.
+- No model key required. Optional operator-configured provider decisions
+  cannot generate arbitrary executable code or drop grounded capabilities.
+- Built-in no-key offline sample, actionable errors, previous export retained
+  on failed requests, local verification status and observed limitations.
+- Experimental explicit opt-in networkless script observation on Linux Docker.
+
+## Verified evidence as of December 29, 2026
+
+The previously verified remote checkpoint is
+[`a0308baa`](https://github.com/sanssolstice/website-cloning-agent/commit/a0308baa616c6b68faef426df45749af67e3a89c).
+[Independent CI run 52442139893](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52442139893)
+passed. The run includes standard Windows and Linux clean-install checks and
+the live example jobs; see [verified examples](verified-examples.md).
+This is historical evidence, not a substitute for CI on a subsequent commit.
+
+## Before a maintainer-approved release
+
+- Run the final revision through the complete independent CI matrix, including
+  the dependency audit, and record the exact run.
+- Ask a willing first-time tester to follow the [first-run guide](first-run.md)
+  without coaching. Automated success is not human usability validation.
+- Record real provider benchmarking separately if an authorized endpoint is
+  available; until then only mock-provider behavior is verified.
+- Choose an explicit project license before advertising downstream reuse as
+  open source. Confirm release/merge scope with the maintainer.
+- Do not deploy this experimental local app to the public Internet. No
+  production authentication, tenant isolation, general source parity,
+  arbitrary dynamic API reconstruction, protected-media copying or macOS
+  support is claimed.
+
+[Acceptance checklist](beta-release-checklist.md) · [Security policy](../SECURITY.md)

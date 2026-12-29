@@ -27,7 +27,7 @@ For a first-time tester handoff, see [the no-key quickstart](docs/first-run.md).
 
 ## Current support
 
-See the [support and verification matrix](docs/support-matrix.md) for evidence by feature and operating system.
+See the [support and verification matrix](docs/support-matrix.md) for evidence by feature and operating system, and the [draft beta release notes](docs/beta-release-notes.md) for release boundaries.
 
 | Family | Independent local interactions | Not provided |
 | --- | --- | --- |

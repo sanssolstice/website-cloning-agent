@@ -41,6 +41,8 @@ limitations. A new commit is not verified by CI from an older commit.
   and independent verification are reviewed. Distinguish unsupported capabilities
   from failed checks and record remaining work.
 
+Before tagging or merging a public open-source release, settle the repository license choice with the maintainer; public visibility alone does not grant downstream reuse rights. Record the final commit and independent CI run, and clearly mark real-provider and human usability checks as unverified if not performed.
+
 Review the [CI workflow](../.github/workflows/reconstruction.yml) and actual run
 results on GitHub. Release readiness is assessed against these gates, not the
 number of tests or the presence of a successful build.

@@ -598,3 +598,27 @@ test("dashboard decodes only complete result envelopes and safe public errors",a
   assert(!dashboardHttpError(502,{error:"PRIVATE_KEY_SENTINEL"}).includes("PRIVATE_KEY_SENTINEL"));
   assert(!(await decodeDashboardResponse(new Response("<html>PRIVATE_PROXY_SENTINEL</html>",{status:502}))).error.includes("PRIVATE_PROXY_SENTINEL"));
 });
+
+import {withVerificationBrowser} from "../lib/reconstruction/verification-lifetime.mjs";
+test("verification closes a late browser without executing expired work",async()=>{
+  let release,executed=0,closed=0,closedResolve;
+  const launched=new Promise(resolve=>{release=resolve;});
+  const closedSignal=new Promise(resolve=>{closedResolve=resolve;});
+  await assert.rejects(withVerificationBrowser({launch:()=>launched,execute:()=>{executed++;},timeoutMs:10}),/deadline exceeded/);
+  release({close:async()=>{closed++;closedResolve();}});
+  await closedSignal;
+  assert.equal(executed,0);assert.equal(closed,1);
+});
+test("active expired verification closes once and completes even when work hangs",async()=>{
+  let closed=0;
+  await assert.rejects(withVerificationBrowser({launch:async()=>({close:async()=>{closed++;}}),execute:()=>new Promise(()=>{}),timeoutMs:10}),/deadline exceeded/);
+  assert.equal(closed,1);
+});
+test("normal verification and thrown work close exactly once, broken close is bounded",async()=>{
+  let closed=0;
+  const launch=async()=>({close:async()=>{closed++;}});
+  assert.equal(await withVerificationBrowser({launch,execute:async()=>42}),42);
+  await assert.rejects(withVerificationBrowser({launch,execute:async()=>{throw Error("test failure");}}),/test failure/);
+  assert.equal(closed,2);
+  await assert.rejects(withVerificationBrowser({launch:async()=>({close:()=>new Promise(()=>{})}),execute:async()=>42,cleanupMs:10}),/cleanup deadline exceeded/);
+});

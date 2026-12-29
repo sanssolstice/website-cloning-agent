@@ -69,6 +69,14 @@ for(const [kind,input] of Object.entries(evidence)){
 const missing=await verifyStandalone(renderStandalone({url:"https://unseen.example/empty",title:"Empty"}));
 assert.equal(missing.status,"local-checks-failed");
 console.log("PASS: per-job independent browser checks for all four families; empty evidence cannot pass");
+// Break the actual generated document, then verify a fresh independent
+// result to ensure the failed browser session did not poison later work.
+const interrupted=await verifyStandalone({...renderStandalone({url:"https://fixture.invalid/broken",title:"Original fixture"}),html:"<!doctype html><title>Missing application root</title>"});
+assert.equal(interrupted.status,"local-checks-incomplete");
+assert(interrupted.checks.some(c=>c.name==="Browser verification could not complete"&&!c.passed));
+const afterInterrupted=await verifyStandalone(renderStandalone({url:"https://fixture.invalid/recovered",title:"Library",headings:["Alpha","Beta","Gamma"]}));
+assert.equal(afterInterrupted.status,"local-checks-passed",JSON.stringify(afterInterrupted));
+console.log("PASS: malformed runtime is incomplete, browser closes, next real verification succeeds");
 const routeReport=await verifyStandalone(renderStandalone({url:"https://unseen.example/",title:"Reference",headings:["Introduction"],routes:[{status:"observed",label:"About",title:"About this site",headings:["Background"]},{status:"unavailable",label:"Docs",path:"/docs"}]}));
 assert.equal(routeReport.status,"local-checks-passed",JSON.stringify(routeReport));
 assert(routeReport.checks.some(c=>c.name==="Observed page navigation"&&c.passed));
