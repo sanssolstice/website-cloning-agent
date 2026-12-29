@@ -25,7 +25,7 @@ All exports use independent controlled code; stored state belongs to the export.
 | Provider planning | Optional server-configured OpenAI-compatible endpoint; constrained renderer/module decisions; local fallback | Mock HTTP provider tests and synthetic planner benchmark | Live model quality, provider-specific compatibility or unlimited cost |
 | Portable export | Standalone HTML; editable HTML/CSS/JS ZIP with dependency-free loopback server | [Windows/Linux export checks](verified-examples.md) | Production hosting, authentication and shared persistence |
 
-Latest confirmed historical baseline for these capabilities: [CI run 52442139893](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52442139893), commit `a0308baa616c6b68faef426df45749af67e3a89c`. Subsequent commits need their own independent CI result. Standard install, unit, browser, API and build regressions run on Windows and Linux; only bookstore is a direct live gate on Windows. The optional isolated renderer is Linux Docker only. macOS has not been independently verified.
+Latest confirmed historical baseline for these capabilities: [CI run 52473774697](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52473774697), commit `4312de10ab65d7211d90993f764f9e4d15ecadd8`. Subsequent commits need their own independent CI result. Standard install, unit, browser, API and build regressions run on Windows and Linux; only bookstore is a direct live gate on Windows. The optional isolated renderer is Linux Docker only. macOS has not been independently verified.
 
 ## Failure behavior
 
@@ -33,6 +33,7 @@ Latest confirmed historical baseline for these capabilities: [CI run 52442139893
 - Static capture has limited coverage on client-rendered shells. A permissioned rendered HTML snapshot can help without executing source scripts or sending its data to a provider. The isolated worker is experimental and separately opt-in.
 - Source network has one shared 45-second deadline; optional failures can retain partial evidence. Browser/model/verification have separate limits. A failed or incomplete local check remains visible; it does not establish source parity.
 - The dashboard retains the last completed export after a failed request; transport failures and invalid response envelopes are shown without raw diagnostics. A new completed response resets the preview. Verification has a 25-second work budget and up to a 2-second active-browser cleanup budget; a late launch is closed without starting expired checks. These limits do not guarantee that a crashed underlying browser process can always be terminated.
+- Visible selection menus, radios, listboxes and numeric/range controls (plus explicit non-hidden focusable custom roles without rendered geometry) are counted as unsupported source behaviors. Native select option text, current values and hidden controls are not collected as generic evidence. A local synthetic filter or slider is not a reconstruction of the original control.
 - A valid model response does not prove real-world accuracy. The no-key baseline is tested independently; no paid provider is required or automatically called.
 - The app is loopback-only and lacks production authentication, tenant isolation and hardened deployment controls. Do not expose it publicly.
 

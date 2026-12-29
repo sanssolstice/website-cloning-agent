@@ -60,3 +60,9 @@ The [Kanban Board demo](https://vermamayank0412-lgtm.github.io/kanban-board/) ([
 [Network deadline regression](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52218409369) passed Windows and Linux, including an owned slow HTTP response, abandoned redirect and error response cleanup, and recovery on the next request. This does not guarantee availability of an arbitrary remote site.
 
 The [W3C disclosure FAQ example](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-faq/) was newly tested by observing a locally downloaded copy of its public HTML. Four visible topics were recovered, the content profile was selected, and independent keyboard/click activation passed. No source answer bodies were imported. The [independent direct-URL CI gate passed](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52286718392).
+
+## Holdout tests for incomplete source coverage
+
+Two different public APG examples, [select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/) and [rating slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider/examples/slider-rating/), are intentionally **not** claimed as reconstructed widgets. Local observation of their downloaded HTML initially missed the zero-geometry combobox when its CSS/scripts were unavailable. The revised semantic count reports one unsupported selection control and one unsupported range control respectively; the independent export passes its own local checks and displays the limitation. The local direct-URL attempt encountered DNS resolution failure. A separate CI step is configured to check both URLs directly; do not mark that gate verified until the corresponding run passes.
+
+The original dropdown options, current values and slider state are not part of the reconstructed widget. These are negative/partial-coverage tests, not additional successfully cloned source behaviors.

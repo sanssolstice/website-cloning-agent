@@ -622,3 +622,10 @@ test("normal verification and thrown work close exactly once, broken close is bo
   assert.equal(closed,2);
   await assert.rejects(withVerificationBrowser({launch:async()=>({close:()=>new Promise(()=>{})}),execute:async()=>42,cleanupMs:10}),/cleanup deadline exceeded/);
 });
+
+test("unmapped selection and range controls retain only bounded category counts",()=>{
+  const spec=inferSpec({url:"https://fixture.invalid/settings",title:"Public settings",interfaceLimits:{selectionControls:3,rangeControls:2,unknownChoice:"PRIVATE_OPTION"}});
+  assert.deepEqual(spec.interfaceLimits.map(x=>[x.id,x.count,x.status]),[["selectionControls",3,"source-behavior-not-reconstructed"],["rangeControls",2,"source-behavior-not-reconstructed"]]);
+  assert(!JSON.stringify(spec).includes("PRIVATE_OPTION"));
+  assert.equal(inferSpec({url:"https://fixture.invalid",interfaceLimits:{selectionControls:-1,rangeControls:81}}).interfaceLimits.length,0);
+});

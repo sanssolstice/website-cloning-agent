@@ -23,8 +23,8 @@ reconstruction. The original default branch remains unchanged.
 ## Verified evidence as of December 29, 2026
 
 The previously verified remote checkpoint is
-[`a0308baa`](https://github.com/sanssolstice/website-cloning-agent/commit/a0308baa616c6b68faef426df45749af67e3a89c).
-[Independent CI run 52442139893](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52442139893)
+[`4312de10`](https://github.com/sanssolstice/website-cloning-agent/commit/4312de10ab65d7211d90993f764f9e4d15ecadd8).
+[Independent CI run 52473774697](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52473774697)
 passed. The run includes standard Windows and Linux clean-install checks and
 the live example jobs; see [verified examples](verified-examples.md).
 This is historical evidence, not a substitute for CI on a subsequent commit.

@@ -386,3 +386,15 @@ try{
  const exported=renderStandalone(captured);assert(!exported.html.includes(probe));
  console.log("PASS: static observation denies speculative hints, refresh, scripts, frames, images and CSS subresources; owned network probe received zero connections, approved CSS still observed");
 }finally{await new Promise(r=>{captureProbe.closeAllConnections();captureProbe.close(r);});}
+
+const unsupportedHtml='<title>Public preferences demo</title><main><h1>Settings</h1><label>Category <select><option value="PRIVATE_VALUE_SENTINEL">PRIVATE_OPTION_SENTINEL</option><option selected>PRIVATE_SELECTION_SENTINEL</option></select></label><div role="combobox" aria-expanded="false" aria-controls="closed" style="width:100px;height:30px">PRIVATE_COMBO_SENTINEL<button>PRIVATE_COMBO_BUTTON</button></div><div role="combobox" tabindex="0" style="height:0;width:0"></div><div role="listbox" id="closed" style="height:20px;width:80px"><span>Collapsed option</span></div><div role="listbox" hidden><div role="option">HIDDEN_CHOICE_SENTINEL</div></div><input type="radio" name="choice" value="PRIVATE_RADIO_SENTINEL"><input type="range" min="0" max="100" value="73"><input type="number" value="987654321"><div role="slider" aria-valuenow="PRIVATE_RANGE_SENTINEL" style="width:80px;height:20px"></div><input type="range" hidden></main>';
+const unsupportedEvidence=await observeHtml(unsupportedHtml,"https://fixture.invalid/settings");
+assert.equal(unsupportedEvidence.interfaceLimits.selectionControls,4);
+assert.equal(unsupportedEvidence.interfaceLimits.rangeControls,3);
+const unsupportedResult=renderStandalone(unsupportedEvidence);
+assert.deepEqual(unsupportedResult.spec.interfaceLimits.map(x=>[x.id,x.count]),[["selectionControls",4],["rangeControls",3]]);
+for(const marker of ["PRIVATE_VALUE_SENTINEL","PRIVATE_OPTION_SENTINEL","PRIVATE_SELECTION_SENTINEL","PRIVATE_COMBO_SENTINEL","PRIVATE_COMBO_BUTTON","HIDDEN_CHOICE_SENTINEL","PRIVATE_RADIO_SENTINEL","PRIVATE_RANGE_SENTINEL","987654321"]){
+ assert(!JSON.stringify(unsupportedEvidence).includes(marker),marker+" leaked into observed evidence");
+ assert(!JSON.stringify(unsupportedResult).includes(marker),marker+" leaked into local export");
+}
+console.log("PASS: selection and range controls are counted without option labels, values, current state or hidden controls");

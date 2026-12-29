@@ -53,7 +53,7 @@ try {
  console.log("PASS: query/fragment rejection, incomplete body deadline, next request recovery");
  // The snapshot path has an explicit opt-in, bounded body and no source fetch.
  const snapshotURL="https://does-not-exist.invalid/library";
- const snapHTML='<title>Rendered library</title><style>body{background:#f0f3f5}article{background:#223344;color:#fff}</style><main><h1>Public library</h1><article><h2>Alpha</h2></article><article><h2>Beta</h2></article><article><h2>Gamma</h2></article><fieldset><legend>Reading checklist</legend><label><input type="checkbox" checked value="PRIVATE_PRESET">Read introduction</label><label><input type="checkbox">Review index</label></fieldset><form><input type="file"><input type="password" value="PRIVATE_FORM_VALUE"></form></main><script>document.title="INJECTED";</script><img src="https://does-not-exist.invalid/pixel" alt="Demo">';
+ const snapHTML='<title>Rendered library</title><style>body{background:#f0f3f5}article{background:#223344;color:#fff}</style><main><h1>Public library</h1><article><h2>Alpha</h2></article><article><h2>Beta</h2></article><article><h2>Gamma</h2></article><fieldset><legend>Reading checklist</legend><label><input type="checkbox" checked value="PRIVATE_PRESET">Read introduction</label><label><input type="checkbox">Review index</label></fieldset><form><input type="file"><input type="password" value="PRIVATE_FORM_VALUE"><select><option>PRIVATE_API_OPTION_SENTINEL</option></select><input type="range" value="83"></form></main><script>document.title="INJECTED";</script><img src="https://does-not-exist.invalid/pixel" alt="Demo">';
  const postSnapshot=(body)=>fetch(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json","X-Recon-Input":"snapshot"},body:JSON.stringify(body)});
  for(const bad of [{url:snapshotURL,snapshot:snapHTML},{url:snapshotURL,snapshot:"",permissionConfirmed:true},{url:snapshotURL,snapshot:"x".repeat(512*1024+1),permissionConfirmed:true},{url:snapshotURL,snapshot:snapHTML,permissionConfirmed:true,modelEndpoint:"http://localhost"}]){
    const response=await postSnapshot(bad);assert.equal(response.status,400);
@@ -63,7 +63,7 @@ try {
  assert.equal(snapshotResult.evidence.captureMode,"provided-rendered-snapshot");assert.equal(snapshotResult.spec.coverage.mode,"provided-rendered-snapshot");
  assert.equal(snapshotResult.spec.planning.mode,"deterministic");assert.equal(snapshotResult.evidence.title,"Rendered library");assert(!snapshotResult.html.includes("INJECTED"));
  assert.equal(snapshotResult.validation.status,"local-checks-passed",JSON.stringify(snapshotResult.validation));assert.equal(snapshotResult.evidence.routes.length,0);
- assert.deepEqual(snapshotResult.spec.extensions.checklist,["Read introduction","Review index"]);assert(!snapshotResult.html.includes("PRIVATE_PRESET"));assert(!snapshotResult.html.includes("PRIVATE_FORM_VALUE"));assert(snapshotResult.spec.interfaceLimits.some(x=>x.id==="fileInputs"&&x.count===1));
+ assert.deepEqual(snapshotResult.spec.extensions.checklist,["Read introduction","Review index"]);assert(!snapshotResult.html.includes("PRIVATE_PRESET"));assert(!snapshotResult.html.includes("PRIVATE_FORM_VALUE"));assert(snapshotResult.spec.interfaceLimits.some(x=>x.id==="fileInputs"&&x.count===1));assert(snapshotResult.spec.interfaceLimits.some(x=>x.id==="selectionControls"&&x.count===1));assert(snapshotResult.spec.interfaceLimits.some(x=>x.id==="rangeControls"&&x.count===1));assert(!JSON.stringify(snapshotResult).includes("PRIVATE_API_OPTION_SENTINEL"));
  console.log("PASS: permissioned snapshot API, no live source dependency, deterministic planning, strict input limits");
  const calculatorMarkup='<title>Calculator</title><main>'+[...Array.from({length:10},(_,i)=>String(i)),"+","-","*","/","="].map(x=>'<button>'+x+'</button>').join("")+'</main>';
  const calculatorResponse=await postSnapshot({url:"https://fixture.invalid/calculator",snapshot:calculatorMarkup,permissionConfirmed:true});
@@ -194,7 +194,7 @@ try {
   assert(await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).isVisible());
   assert(await page.getByRole("heading",{name:"Measured typography comparison"}).isVisible());
   assert(await page.getByRole("heading",{name:"Measured color comparison"}).isVisible());
-  assert(await page.getByRole("heading",{name:"Observed source behaviors not reconstructed"}).isVisible());
+  assert(await page.getByRole("heading",{name:"Observed source behaviors not reconstructed"}).isVisible());assert(await page.getByText("Partial functional coverage:",{exact:false}).isVisible());assert(await page.getByText("Source selection menus, listboxes or radio controls: 1",{exact:true}).isVisible());assert(await page.getByText("Source range or numeric controls: 1",{exact:true}).isVisible());
   assert(await page.getByRole("heading",{name:"Measured collection layout"}).isVisible());
   assert(await page.getByText("Desktop collection: 1 → 1", {exact:false}).isVisible());
   assert(await page.getByText("Provided snapshot: no live source requests or model calls. Original interactions remain unverified.",{exact:true}).isVisible());
