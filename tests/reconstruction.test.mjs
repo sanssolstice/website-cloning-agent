@@ -579,3 +579,22 @@ test("one-shot source transport connects to the supplied validated IP, retaining
   assert.equal(result.html,"owned fixture");assert.equal(observedHost,url.host);
  }finally{await new Promise(r=>{server.closeAllConnections();server.close(r);});}
 });
+
+import {dashboardHttpError,decodeDashboardResponse,isDashboardResult,invalidResponse} from "../lib/reconstruction/dashboard-response.mjs";
+test("dashboard decodes only complete result envelopes and safe public errors",async()=>{
+  const source={url:"https://fixture.invalid",title:"Library",warnings:[],images:[],routes:[]};
+  const output={...renderStandalone(source),status:"prototype",evidence:source,validation:{status:"local-checks-passed",checks:[{name:"Synthetic check",passed:true}]}};
+  assert(isDashboardResult(output));
+  for(const broken of [
+    {...output,html:""}, {...output,status:"error"},
+    {...output,evidence:{...source,warnings:{private:"bad"}}},
+    {...output,projectFiles:{"../escape":"bad"}},
+    {...output,spec:{...output.spec,capabilities:[{label:"Missing fields"}]}},
+    {...output,validation:{status:"local-checks-passed",checks:[null]}}
+  ])assert(!isDashboardResult(broken));
+  assert.equal((await decodeDashboardResponse(new Response(JSON.stringify(output),{headers:{"content-type":"application/json"}}))).data.html,output.html);
+  assert.equal((await decodeDashboardResponse(new Response('{"bad"',{headers:{"content-type":"application/json"}}))).error,invalidResponse);
+  assert.equal(dashboardHttpError(400,{error:"Private or special-use addresses are not allowed."}),"Private or special-use addresses are not allowed.");
+  assert(!dashboardHttpError(502,{error:"PRIVATE_KEY_SENTINEL"}).includes("PRIVATE_KEY_SENTINEL"));
+  assert(!(await decodeDashboardResponse(new Response("<html>PRIVATE_PROXY_SENTINEL</html>",{status:502}))).error.includes("PRIVATE_PROXY_SENTINEL"));
+});

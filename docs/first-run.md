@@ -43,3 +43,14 @@ understand. Record the first blocker in their own words, fix or document it,
 and ask them to retry. Never ask them to supply keys, private URLs or account
 content. CI independently tests the first-run route, not human comprehension;
 this human handoff must be done before claiming usability validation.
+
+## If a reconstruction fails
+
+The dashboard keeps the last completed prototype in the current tab. A
+banner identifies it as a previous result while a new request is running
+or after a failure; its downloads still belong to that previous result.
+Check the error and input, then retry manually. No automatic retry or
+model request is made to recover an interrupted request. If connection
+errors persist, check the local server terminal and rerun
+`npm run check:setup`. Download an export before closing the tab: this
+dashboard does not persist results across refreshes.

@@ -133,7 +133,51 @@ try {
     assert(await local.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.deepEqual(external,[]);
    }finally{await demoOffline.close();await rm(demoDir,{recursive:true,force:true});}
+   // Real production dashboard, deliberately interrupted transport and proxy
+   // responses. A previous export stays explicitly labelled and downloadable.
+   const priorTitle=await page.getByRole("region",{name:"Latest reconstruction result"}).locator("h2").textContent();
+   const priorHtml=await page.locator("iframe").getAttribute("srcdoc");
+   const api=base+"/api/reconstruct",alerts=page.locator("p[role=alert]");
+   for(const [kind,expected] of [
+     ["connection","Could not reach the local reconstruction server."],
+     ["proxy","The local reconstruction server could not complete the request."],
+     ["bad-json","The local server returned an incomplete or unexpected reconstruction."],
+     ["wrong-shape","The local server returned an incomplete or unexpected reconstruction."],
+     ["capacity","Reconstruction capacity reached. Try again later."]
+   ]){
+    const intercept=async route=>{
+      if(kind==="connection")return route.abort("failed");
+      if(kind==="proxy")return route.fulfill({status:502,contentType:"text/html",body:"<h1>PRIVATE_PROXY_SENTINEL</h1>"});
+      if(kind==="bad-json")return route.fulfill({status:200,contentType:"application/json",body:'{"PRIVATE_PROXY_SENTINEL":'});
+      if(kind==="wrong-shape")return route.fulfill({status:200,json:{status:"prototype",html:"PRIVATE_PROXY_SENTINEL",spec:{},evidence:{}}});
+      return route.fulfill({status:429,json:{error:"Reconstruction capacity reached. Try again later."}});
+    };
+    await page.route(api,intercept,{times:1});
+    await page.getByRole("button",{name:"Try built-in offline demo"}).click();
+    await alerts.waitFor({timeout:10000});
+    assert((await alerts.textContent()).includes(expected),kind+": "+await alerts.textContent());
+    assert(!(await alerts.textContent()).includes("PRIVATE_PROXY_SENTINEL"));
+    assert.equal(await page.getByRole("region",{name:"Previous reconstruction result"}).locator("h2").textContent(),priorTitle);
+    assert.equal(await page.locator("iframe").getAttribute("srcdoc"),priorHtml);
+    assert(await page.getByRole("button",{name:"Download standalone HTML"}).isEnabled());
+    assert(await page.getByRole("button",{name:"Try built-in offline demo"}).isEnabled());
+   }
+   // Prove previous export really survived, rather than a stale button.
+   const retainedDir=await mkdtemp(join(tmpdir(),"recon-retained-"));
+   try{
+    const transfer=page.waitForEvent("download");await page.getByRole("button",{name:"Download standalone HTML"}).click();
+    const downloaded=join(retainedDir,"previous.html");await (await transfer).saveAs(downloaded);
+    assert.equal(await readFile(downloaded,"utf8"),priorHtml);
+   }finally{await rm(retainedDir,{recursive:true,force:true});}
+   // New real successful run must replace the labelled previous result.
+   await page.getByRole("button",{name:"Try built-in offline demo"}).click();
+   await page.getByRole("region",{name:"Latest reconstruction result"}).waitFor({timeout:60000});
+   assert(!(await alerts.isVisible()));
+   await frame.getByLabel("Search").waitFor();
+   assert.equal(await frame.getByLabel("Search").inputValue(),"","a new completed result starts with fresh preview state");
+   assert.equal(calls.length,7,"one request per submitted demo even when transport fails");
    page.off("request",track);
+   console.log("PASS: production UI recovers from connection failure, proxy HTML, malformed JSON, incomplete response and capacity errors; previous export retained and real retry succeeds");
    console.log("PASS: first-run offline sample through production UI, no model/source request, example URL fill only, real download and persistent offline state");
   }
 
@@ -146,7 +190,8 @@ try {
   await page.getByLabel("Rendered HTML file (512 KiB max)").setInputFiles({name:"rendered.html",mimeType:"text/html",buffer:Buffer.from(snapHTML)});
   await page.getByRole("checkbox",{name:"I have permission and confirm this is public, nonsensitive content."}).check();
   await page.getByRole("button",{name:"Reconstruct",exact:true}).click();
-  await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).waitFor({timeout:60000});
+  await page.getByRole("region",{name:"Latest reconstruction result"}).waitFor({timeout:60000});
+  assert(await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).isVisible());
   assert(await page.getByRole("heading",{name:"Measured typography comparison"}).isVisible());
   assert(await page.getByRole("heading",{name:"Measured color comparison"}).isVisible());
   assert(await page.getByRole("heading",{name:"Observed source behaviors not reconstructed"}).isVisible());
@@ -233,7 +278,7 @@ try {
    await page.getByLabel("Public website URL").fill(process.env.RECON_SMOKE_URL);
    await page.getByRole("button",{name:"Reconstruct",exact:true}).click();
    const download=page.getByRole("button",{name:"Download standalone HTML"});
-   await Promise.race([page.locator("p[role=alert]").waitFor({timeout:60000}),download.waitFor({timeout:60000})]);
+   await Promise.race([page.locator("p[role=alert]").waitFor({timeout:60000}),page.getByRole("region",{name:"Latest reconstruction result"}).waitFor({timeout:60000})]);
    if(await page.locator("p[role=alert]").isVisible())throw Error("Public URL smoke failed: "+await page.locator("p[role=alert]").textContent());
    assert.equal(await page.locator("iframe").count(),1);
    const verification=page.getByRole("heading",{name:/Local verification:/});
