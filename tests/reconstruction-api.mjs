@@ -243,7 +243,8 @@ try {
    const downloaded=page.waitForEvent("download");await page.getByRole("button",{name:"Download editable project ZIP"}).click();
    const archive=join(projectDir,"project.zip");await (await downloaded).saveAs(archive);
    const files=unzipSync(new Uint8Array(await readFile(archive)));
-   assert.deepEqual(Object.keys(files).sort(),["README.md","app.js","data.js","index.html","server.mjs","styles.css"]);
+   assert.equal(strFromU8(files["LICENSE"]),(await readFile(new URL("../LICENSE",import.meta.url),"utf8")).replace(/\r\n/g,"\n"));
+   assert.deepEqual(Object.keys(files).sort(),["LICENSE","README.md","app.js","data.js","index.html","server.mjs","styles.css"]);
    for(const [name,bytes] of Object.entries(files)){assert(!strFromU8(bytes).includes("PRIVATE_FORM_VALUE"));await writeFile(join(projectDir,name),bytes);}
    const portProbe=createServer();await new Promise(r=>portProbe.listen(0,"127.0.0.1",r));const projectPort=portProbe.address().port;await new Promise(r=>portProbe.close(r));
    const projectOrigin="http://127.0.0.1:"+projectPort;
@@ -251,7 +252,7 @@ try {
    projectStopped=new Promise(r=>projectServer.once("close",r));
    let ready=false;for(let i=0;i<100;i++){try{ready=(await fetch(projectOrigin)).ok;if(ready)break;}catch{}await new Promise(r=>setTimeout(r,80));}
    assert(ready,"Exported project server failed to start");
-   for(const path of ["/server.mjs","/README.md","/project.zip","/../package.json"])assert.equal((await fetch(projectOrigin+path)).status,404);
+   for(const path of ["/server.mjs","/README.md","/LICENSE","/project.zip","/../package.json"])assert.equal((await fetch(projectOrigin+path)).status,404);
    assert.equal((await fetch(projectOrigin,{method:"POST"})).status,405);
    const projectContext=await browser.newContext({viewport:{width:390,height:844}});
    try{
@@ -367,7 +368,8 @@ try {
       const liveProjectTransfer=page.waitForEvent("download");await page.getByRole("button",{name:"Download editable project ZIP"}).click();
       const liveProjectFile=join(temp,"catalog-project.zip");await (await liveProjectTransfer).saveAs(liveProjectFile);
       const liveProject=unzipSync(new Uint8Array(await readFile(liveProjectFile)));
-      assert.deepEqual(Object.keys(liveProject).sort(),["README.md","app.js","data.js","index.html","server.mjs","styles.css"]);
+      assert.deepEqual(Object.keys(liveProject).sort(),["LICENSE","README.md","app.js","data.js","index.html","server.mjs","styles.css"]);
+      assert.equal(strFromU8(liveProject["LICENSE"]),(await readFile(new URL("../LICENSE",import.meta.url),"utf8")).replace(/\r\n/g,"\n"));
       assert(strFromU8(liveProject["data.js"]).includes(product.label),"Live catalog label missing from editable project");
 
       assert(await local.getByText(/All prices are synthetic demo prices/).isVisible());

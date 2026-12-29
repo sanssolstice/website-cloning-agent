@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { inferSpec } from "../lib/reconstruction/spec.mjs";
 import { renderStandalone } from "../lib/reconstruction/runtime.mjs";
@@ -397,7 +398,10 @@ test("commerce imports only explicitly observed product labels with stable synth
 test("editable project uses fixed safe filenames and controlled runtime without copying source markup",()=>{
  const source={url:"https://sample.example/page?key=SECRET",title:"Reference",headings:["<script>alert(99)</script>","Alpha"],rawHtml:"PRIVATE_SOURCE_HTML",rawScript:"PRIVATE_SOURCE_SCRIPT"};
  const r=renderStandalone(source);
- assert.deepEqual(Object.keys(r.projectFiles).sort(),["README.md","app.js","data.js","index.html","server.mjs","styles.css"]);
+ assert.deepEqual(Object.keys(r.projectFiles).sort(),["LICENSE","README.md","app.js","data.js","index.html","server.mjs","styles.css"]);
+ const notice=readFileSync(new URL("../LICENSE",import.meta.url),"utf8").replace(/\r\n/g,"\n");
+ assert.equal(r.projectFiles["LICENSE"],notice);
+ assert(r.html.includes("<!--\n"+notice+"-->"));
  const files=JSON.stringify(r.projectFiles);
  assert(!files.includes("PRIVATE_SOURCE_HTML"));assert(!files.includes("PRIVATE_SOURCE_SCRIPT"));assert(!files.includes("key=SECRET"));
  assert(!r.projectFiles["data.js"].includes("<script>"));
