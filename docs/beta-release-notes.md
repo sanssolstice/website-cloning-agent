@@ -35,8 +35,7 @@ This is historical evidence, not a substitute for CI on a subsequent commit.
   the dependency audit, and record the exact run.
 - Ask a willing first-time tester to follow the [first-run guide](first-run.md)
   without coaching. Automated success is not human usability validation.
-- Record real provider benchmarking separately if an authorized endpoint is
-  available; until then only mock-provider behavior is verified.
+- [Real local Qwen pilot](local-model-benchmark.md) verifies the transport and some model-assisted plans; strict provider-only benchmark still fails (timeout/invalid plan). Deterministic remains default. Do not imply broader model performance.
 - The maintainer selected [MIT](../LICENSE) for the project's original code and
   documentation. Retain third-party notices and respect separate source-content
   rights. Confirm release/merge scope with the maintainer.

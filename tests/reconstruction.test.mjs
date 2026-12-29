@@ -244,12 +244,31 @@ test("provider compatibility accepts exactly one JSON fence and omits unsupporte
  assert.throws(()=>parseModelContent("prefix "+text));assert.throws(()=>parseModelContent("```json\n"+text+"\n``` suffix"));
  const env={RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"reasoning-model",RECON_MODEL_TOKEN_FIELD:"max_completion_tokens",RECON_MODEL_TEMPERATURE:"omit",RECON_MODEL_MAX_OUTPUT_TOKENS:"1000"};
  const p=await planReconstruction(modelInput,{env,budget:createModelBudget(),fetchImpl:async(_url,request)=>{
-  const body=JSON.parse(request.body);assert.equal(body.max_completion_tokens,1000);assert(!Object.hasOwn(body,"temperature"));assert(!Object.hasOwn(body,"max_tokens"));
+  const body=JSON.parse(request.body);assert.equal(body.max_completion_tokens,1000);assert(!Object.hasOwn(body,"temperature"));assert(!Object.hasOwn(body,"max_tokens"));assert(!Object.hasOwn(body,"response_format"));
   return Response.json({choices:[{message:{content:"```json\n"+text+"\n```"}}],usage:{prompt_tokens:123,completion_tokens:55,total_tokens:178,private:"omit"}});
  }});
  assert.equal(p.planning.mode,"model-assisted");assert.deepEqual(p.planning.usage,{inputTokens:123,outputTokens:55,totalTokens:178});assert(p.planning.elapsedMs>=0);
  assert.equal(providerUsage({total_tokens:-1}),undefined);
  assert.throws(()=>modelConfig({...env,RECON_MODEL_MAX_OUTPUT_TOKENS:"999999"}));assert.throws(()=>modelConfig({...env,RECON_MODEL_TOKEN_FIELD:"unsafe"}));
+});
+test("unambiguous interactive family cannot be downgraded by a plausible JSON plan",async()=>{
+ const evidence={url:"https://fixture.example/",title:"Garden supply store",headings:["Seed products","Planters"],controls:["Add to basket","Checkout"]};
+ const env={RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock"};
+ const plan=await planReconstruction(evidence,{env,budget:createModelBudget(),fetchImpl:async(_url,request)=>{
+  const input=JSON.parse(JSON.parse(request.body).messages[1].content);assert.equal(input.requiredProfile,"commerce");
+  return Response.json({choices:[{message:{content:JSON.stringify({profile:"content",layout:"list",evidenceIndices:[0],workflowOrder:["collection"]})}}]});
+ }});
+ assert.equal(plan.planning.mode,"fallback");assert.equal(plan.planning.reason,"invalid-plan");
+ assert.equal(plan.profile,"commerce");assert(plan.capabilities.some(c=>c.id==="cart"&&c.basis==="observed-signal"));
+});
+test("optional JSON response format is operator-selected, never trusted as validation",async()=>{
+ const env={RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock",RECON_MODEL_RESPONSE_FORMAT:"json_object"};
+ const result=await planReconstruction(modelInput,{env,budget:createModelBudget(),fetchImpl:async(_url,request)=>{
+  assert.deepEqual(JSON.parse(request.body).response_format,{type:"json_object"});
+  return Response.json({choices:[{message:{content:JSON.stringify({profile:"commerce",layout:"list",evidenceIndices:[999]})}}]});
+ }});
+ assert.equal(result.planning.mode,"fallback");assert.equal(result.planning.reason,"invalid-plan");
+ assert.throws(()=>modelConfig({...env,RECON_MODEL_RESPONSE_FORMAT:"unsafe"}));
 });
 test("model failure reasons are bounded and obvious URL/email/credential labels are excluded",async()=>{
  const evidence={...modelInput,controls:[...modelInput.controls,"Contact person@example.com","https://example.com/private?key=x","Password: sample-secret"]};

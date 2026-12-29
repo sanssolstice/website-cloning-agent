@@ -19,7 +19,7 @@ limitations. A new commit is not verified by CI from an older commit.
 | Visual fidelity | Measure source and output typography and first-row semantic collection counts on desktop/mobile; report mismatches, missing evidence and layout bounds instead of pixel-parity claims |
 | Functional checks | Actual local state changes, search, CRUD or applicable controls, offline file reload persistence; no outgoing source requests |
 | Portability | Transfer the downloaded file to a fresh browser with no network and no source cache, including a path with spaces/non-ASCII text; desktop/mobile width. Download/extract editable project ZIP on Windows/Linux, run its local server, edit data and verify behavior |
-| Model | Deterministic and mock-provider fallback/limits tested; real provider inference must be labeled unverified until an authorized benchmark is run |
+| Model | Deterministic and mock-provider fallback/limits tested; [Real local pilot](local-model-benchmark.md) confirms transport and mixed success; strict provider-only evaluation not passed |
 | Dependency advisories | Clean locked install and `npm audit --audit-level=high`; no unresolved known high/critical runtime or development findings at the tested date |
 | Failure/security | Private/invalid addresses, invalid or oversize payload, unsafe redirect/resource restrictions, loopback Host and origin checks, timeout/error handling; no credentials or protected media in exports |
 | First run | Production dashboard built-in sample with no source/model requests, download and offline state; independent human usability remains a separate manual gate |
