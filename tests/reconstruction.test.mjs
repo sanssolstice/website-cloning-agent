@@ -113,7 +113,7 @@ test("semantic collection records enable independent composable navigation",()=>
  const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
  const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
  assert.equal(spec.profile,"content");
- assert.deepEqual(spec.extensions,{faq:false,disclosures:[],sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
+ assert.deepEqual(spec.extensions,{videoPlayer:false,faq:false,disclosures:[],sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
  assert.equal(spec.content.headings.length,9);
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
@@ -390,7 +390,7 @@ test("single-case model benchmark calls only the selected synthetic fixture",asy
  try{
   const {stdout}=await run(process.execPath,[script,"--provider","--case=converter-guide"],{env,timeout:15000});
   const result=JSON.parse(stdout.trim().split(/\n/).at(-1));
-  assert.equal(result.fixtures,17);assert.equal(result.baselineCapabilitiesCorrect,17);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
+  assert.equal(result.fixtures,18);assert.equal(result.baselineCapabilitiesCorrect,18);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
   assert.match(requests[0].messages[1].content,/Unit converter/);
   await assert.rejects(run(process.execPath,[script,"--provider","--case=unknown"],{env,timeout:15000}));
   const baseline=await run(process.execPath,[script],{env,timeout:15000});
@@ -695,4 +695,44 @@ test("page geometry supports measured asymmetric rows and rejects overlap or out
  assert.equal(pageGeometry({nav},[b(0,60,1000,100),b(0,1000,2000,100)]),null);
  const flyout=pageGeometry({nav:{x:0,y:0,width:279,height:867},align:"left"},[b(0,69,1440,692),b(0,800,1440,300)]);
  assert.equal(flyout.sidebar,false);assert.equal(flyout.nav.uncertain,true);assert.equal(flyout.nav.span,100);assert.equal(flyout.positions[0].gap,25);
+});
+
+import {rootRobotsDecision} from "../lib/reconstruction/benchmark-policy.mjs";
+import {captureBenchmarkRoot} from "../lib/reconstruction/capture.mjs";
+test("benchmark root respects explicit automated-access restrictions",async()=>{
+  assert.equal(rootRobotsDecision("User-agent: *\nDisallow: /\n"),"disallowed");
+  assert.equal(rootRobotsDecision("User-agent: *\nAllow: /\nUser-agent: ChatGPT-User\nDisallow: /"),"disallowed");
+  assert.equal(rootRobotsDecision("User-agent: *\nDisallow: /private\nDisallow: /api/"),"allowed");
+  assert.equal(rootRobotsDecision("User-agent: *\nDisallow: /\nAllow: /$"),"allowed");
+  assert.equal(rootRobotsDecision("User-agent: *\nDisallow: /*"),"disallowed");
+  assert.equal(rootRobotsDecision("<html>Unauthorized</html>"),"unknown");
+  for(const url of ["http://public.example/","https://public.example/private","https://127.0.0.1/","https://public.example/?session=secret"])await assert.rejects(()=>captureBenchmarkRoot(url));
+});
+test("native video UI requires structural evidence and uses only original silent samples",()=>{
+  const video={url:"https://example.com/",title:"Video player",headings:["Video player"],videoPlayerCount:1};
+  const spec=inferSpec(video);
+  assert(spec.extensions.videoPlayer);
+  assert.equal(spec.workflowOrder[0],"video");
+  assert(spec.capabilities.some(c=>c.id==="video-player"));
+  assert(!inferSpec({url:video.url,title:"Video marketing",headings:["Videos"]}).extensions.videoPlayer);
+  const result=renderStandalone({...video,controls:["https://source.example/protected.webm"]});
+  assert(!result.html.includes("https://source.example/protected.webm"));
+  assert(result.html.includes("Silent original test patterns"));
+  assert(result.html.includes("media-src blob:"));
+});
+test("root policy transport accepts bounded plain text and denies HTML or access restriction",async()=>{
+  const {requestPinnedResource}=await import("../lib/reconstruction/capture.mjs");
+  const server=createServer((req,res)=>{
+    if(req.url==="/plain")res.writeHead(200,{"Content-Type":"text/plain; charset=utf-8"}).end("User-agent: *\nDisallow: /");
+    else if(req.url==="/denied")res.writeHead(403,{"Content-Type":"text/plain"}).end("Denied");
+    else res.writeHead(200,{"Content-Type":"text/html"}).end("<html>Not robots</html>");
+  });
+  await new Promise(r=>server.listen(0,"127.0.0.1",r));
+  try{
+    const origin="http://127.0.0.1:"+server.address().port;
+    const get=path=>requestPinnedResource(new URL(path,origin),"127.0.0.1","robots",AbortSignal.timeout(3000));
+    assert.equal(rootRobotsDecision((await get("/plain")).html),"disallowed");
+    await assert.rejects(get("/denied"),e=>e.httpStatus===403);
+    await assert.rejects(get("/html"),e=>e.httpStatus===200);
+  }finally{await new Promise(r=>{server.closeAllConnections();server.close(r);});}
 });

@@ -3,7 +3,7 @@ import { chromium } from "playwright";
 import { renderStandalone } from "../lib/reconstruction/runtime.mjs";
 import { createServer } from "node:http";
 const evidence={
- music:{title:"Music playlists"},commerce:{title:"Shop products"},workspace:{title:"Task boards"},content:{title:"Welcome",headings:["Alpha","Beta"]}
+ music:{title:"Music playlists"},commerce:{title:"Shop products"},workspace:{title:"Task boards"},content:{title:"Welcome",headings:["Alpha","Beta"]},video:{title:"Video player",headings:["Video player"],videoPlayerCount:1}
 };
 const server=createServer((req,res)=>{
  const k=req.url.slice(1);if(!evidence[k])return res.writeHead(404).end();
@@ -31,6 +31,12 @@ try {
  await page.goto(origin+"/commerce");await page.getByRole("button",{name:"Add to cart"}).first().click();await page.getByRole("button",{name:"Cart (1)"}).click();assert(await page.getByText("Cart subtotal · $24").isVisible());await page.getByRole("button",{name:"Place demo order"}).click();assert(await page.getByText("Demo order 1 saved locally. No payment made.").isVisible());
  await page.goto(origin+"/workspace");await page.getByLabel("New task").fill("Ship v2");await page.getByRole("button",{name:"Add task"}).click();await page.getByLabel("Task status: Ship v2").selectOption("Done");await page.reload();assert.equal(await page.getByLabel("Task status: Ship v2").inputValue(),"Done");
  await page.goto(origin+"/content");await page.getByLabel("Search").fill("beta");assert.equal(await page.locator("article").count(),1);assert(await page.getByRole("heading",{name:"Beta"}).isVisible());
+ await page.goto(origin+"/video");
+ await page.getByRole("button",{name:"Save clip: Hue-shift study",exact:true}).click();
+ await page.reload();
+ await page.getByRole("button",{name:"Saved clips",exact:true}).click();
+ assert(await page.getByRole("button",{name:"Watch Hue-shift study",exact:true}).isVisible());
+ assert.equal(await page.getByRole("button",{name:"Watch Color motion study",exact:true}).count(),0);
  await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
  console.log("PASS: music playback, playlist persistence, cart and demo order, task persistence, content search, mobile width, no page errors");
 }finally{await browser.close();await new Promise(r=>server.close(r));}
@@ -68,7 +74,7 @@ for(const [kind,input] of Object.entries(evidence)){
 }
 const missing=await verifyStandalone(renderStandalone({url:"https://unseen.example/empty",title:"Empty"}));
 assert.equal(missing.status,"local-checks-failed");
-console.log("PASS: per-job independent browser checks for all four families; empty evidence cannot pass");
+console.log("PASS: per-job independent browser checks for all four base families plus video; empty evidence cannot pass");
 // Break the actual generated document, then verify a fresh independent
 // result to ensure the failed browser session did not poison later work.
 const interrupted=await verifyStandalone({...renderStandalone({url:"https://fixture.invalid/broken",title:"Original fixture"}),html:"<!doctype html><title>Missing application root</title>"});
@@ -558,3 +564,16 @@ assert.deepEqual(logoEvidence.landing.blocks.map(b=>b.title),["Model One","Model
 assert(!renderStandalone(logoEvidence).html.includes("HIDDEN_LOGO_PRIVATE_TEXT"));
 assert.equal((await verifyStandalone(renderStandalone(logoEvidence))).status,"local-checks-passed");
 console.log("PASS: public image-wordmark heading recovered from matched visible CTA accessible labels; hidden text excluded");
+
+// Native video controls are independently observed on an authored offline
+// fixture; never fetch its deliberately invalid source video or subtitles.
+const clipEvidence=await observeHtml('<html><head><title>Video player workshop</title></head><body><main><h1>Video player</h1><video controls width="320" height="180" src="https://media.invalid/protected.webm"><track src="https://media.invalid/subtitle.vtt"></video><video controls style="display:none"></video></main></body></html>',"https://video-workshop.example/");
+assert.equal(clipEvidence.videoPlayerCount,1);
+const clipResult=renderStandalone(clipEvidence);
+assert(clipResult.spec.extensions.videoPlayer);
+assert(!clipResult.html.includes("media.invalid"));
+const clipReport=await verifyStandalone(clipResult);
+assert.equal(clipReport.status,"local-checks-passed",JSON.stringify(clipReport));
+assert(clipReport.checks.some(c=>c.name==="Actual offline silent video playback"&&c.passed));
+assert(clipReport.checks.some(c=>c.name==="Video seek and pause"&&c.passed));
+console.log("PASS: independent video capture, real silent sample playback, seek, playback rate, captions, queue and search/save");

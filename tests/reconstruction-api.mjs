@@ -89,6 +89,15 @@ try {
  assert(!JSON.stringify(tableResult).includes("PRIVATE_ROW_CONTROL"));
  assert(!JSON.stringify(tableResult).includes("PRIVATE_ROW_LINK"));
  console.log("PASS: production API reconstructs sortable native table with synthetic rows only");
+ const videoResponse=await postSnapshot({url:"https://fixture.invalid/video",snapshot:'<title>Video player</title><main><h1>Video player</h1><video controls width="320" height="180" src="https://media.invalid/private.webm"></video></main>',permissionConfirmed:true});
+ assert.equal(videoResponse.status,200);
+ const videoResult=await videoResponse.json();
+ assert(videoResult.spec.extensions.videoPlayer);
+ assert.equal(videoResult.validation.status,"local-checks-passed",JSON.stringify(videoResult.validation));
+ assert(videoResult.validation.checks.some(x=>x.name==="Actual offline silent video playback"&&x.passed));
+ assert(!JSON.stringify(videoResult).includes("media.invalid"));
+ console.log("PASS: production snapshot API emits verified offline playable video without source media");
+
  const boardMarkup='<title>Kanban board</title><main><h1>Kanban board</h1><button>Add New Task</button><section><h2>To Do</h2><article><h3>UNIMPORTED_TASK</h3></article></section><section><h2>In Progress</h2></section><section><h2>Done</h2></section></main>';
  const boardResponse=await postSnapshot({url:"https://fixture.invalid/board",snapshot:boardMarkup,permissionConfirmed:true});
  assert.equal(boardResponse.status,200);

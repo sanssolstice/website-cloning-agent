@@ -46,3 +46,10 @@ The exact previous checkpoint [727d041](https://github.com/sanssolstice/website-
 A new original adversarial HTML test identified 15 sentinel strings in the old static evidence, from nested unsupported widgets, collapsed content and semantically hidden markup. The static observer now excludes those descendants from generic headings, controls, labels, links, images and records, and sanitizes nested text traversal. The updated fixture contains zero of the sentinels in evidence or exports. This is a specific regression, not an exhaustive sensitive-data detector. Only use permitted public sources.
 
 Unmapped disclosure and accordion controls count as unsupported. The [W3C accordion form example](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/examples/accordion/) was tested using downloaded public HTML (four page-level unmapped disclosure targets); exported local checks and offline mobile limitation reporting pass. The cloud shell's direct DNS lookup failed, so this is not a direct-URL result; the independent CI workflow now includes the direct URL test. Original accordion form behavior, inputs and validation are not reconstructed.
+
+## Public holdout baseline
+See [eight-site benchmark](eight-site-benchmark.md) for separate source-access,
+local fixture, and unverified feature coverage. Visible native video controls
+can now produce an offline silent original sample player (play, pause, seek,
+speed, captions, next, search and saved clips); original streaming media and
+source accounts are never imported.
