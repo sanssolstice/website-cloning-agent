@@ -11,6 +11,7 @@ All exports use independent controlled code; stored state belongs to the export.
 | Music | Original synthetic audio, player/seek, playlist CRUD, queue, repeat/shuffle, favorites | Browser fixtures (Linux/Windows) | Actual songs, artist catalog, recommendations, accounts |
 | Commerce | Catalog search, category filter, details, quantity, cart, demo order | [Books to Scrape, Linux/Windows](verified-examples.md) | Real prices, inventory, payment, orders |
 | Tasks | Empty local task list, create/complete/delete, filters and bulk actions | [TodoMVC, Linux](verified-examples.md) | Existing tasks, user accounts, original app state |
+| Documents | Nested pages, paragraph/heading/checklist editing, block reorder/delete and local reload | Original browser and production snapshot fixtures | Source page content, database blocks, rich text, collaboration, cloud sync |
 | Kanban | Empty board, create/edit/delete, drag/drop and status controls | [Public Kanban demo, Linux](verified-examples.md) | Source cards, team sync, remote data |
 | Analytics | Sample metric totals, date filters, chart, metric search | Browser fixtures (Linux/Windows) | Source metrics, arbitrary chart/formula behavior |
 | Content and linked pages | Search, group filter, local record outlines, pagination and saved labels | [Quotes sandbox and linked tag page, Linux](verified-examples.md) | Quotation/article bodies, unobserved pages, original link actions |

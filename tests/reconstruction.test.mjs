@@ -113,7 +113,7 @@ test("semantic collection records enable independent composable navigation",()=>
  const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
  const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
  assert.equal(spec.profile,"content");
- assert.deepEqual(spec.extensions,{videoPlayer:false,faq:false,disclosures:[],sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
+ assert.deepEqual(spec.extensions,{videoPlayer:false,documents:false,faq:false,disclosures:[],sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
  assert.equal(spec.content.headings.length,9);
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
@@ -390,7 +390,7 @@ test("single-case model benchmark calls only the selected synthetic fixture",asy
  try{
   const {stdout}=await run(process.execPath,[script,"--provider","--case=converter-guide"],{env,timeout:15000});
   const result=JSON.parse(stdout.trim().split(/\n/).at(-1));
-  assert.equal(result.fixtures,18);assert.equal(result.baselineCapabilitiesCorrect,18);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
+  assert.equal(result.fixtures,19);assert.equal(result.baselineCapabilitiesCorrect,19);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
   assert.match(requests[0].messages[1].content,/Unit converter/);
   await assert.rejects(run(process.execPath,[script,"--provider","--case=unknown"],{env,timeout:15000}));
   const baseline=await run(process.execPath,[script],{env,timeout:15000});
@@ -735,4 +735,16 @@ test("root policy transport accepts bounded plain text and denies HTML or access
     await assert.rejects(get("/denied"),e=>e.httpStatus===403);
     await assert.rejects(get("/html"),e=>e.httpStatus===200);
   }finally{await new Promise(r=>{server.closeAllConnections();server.close(r);});}
+});
+
+test("document workspace requires visible editor plus explicit page and block actions",async()=>{
+ const e={url:"https://example.com/",title:"Document editor",headings:["Document editor"],controls:["New page","Add block"],documentEditorCount:1};
+ const spec=inferSpec(e);
+ assert(spec.extensions.documents);assert.deepEqual(spec.workflowOrder,["documents"]);assert.equal(spec.profile,"content");
+ const mixed=inferSpec({...e,records:Array.from({length:8},(_,i)=>({label:"Existing "+i,group:"Folder "+i%2}))});
+ assert.deepEqual(mixed.workflowOrder,["documents"]);assert(!mixed.extensions.grouped&&!mixed.extensions.paginated&&!mixed.extensions.detailView);assert.deepEqual(mixed.content.records,[]);
+ for(const patch of [{documentEditorCount:0},{documentEditorCount:81},{controls:["New page"]},{title:"Login document editor"},{title:"Notion",headings:["Welcome"]}])assert(!inferSpec({...e,...patch}).extensions.documents);
+ let calls=0;const plan=await planReconstruction(e,{env:{RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock"},fetchImpl:async()=>{calls++;throw Error("unexpected");}});
+ assert.equal(calls,0);assert.deepEqual(plan.workflowOrder,["documents"]);
+ assert(renderStandalone(e).html.includes("Local document workspace"));
 });

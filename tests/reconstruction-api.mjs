@@ -97,6 +97,13 @@ try {
  assert(videoResult.validation.checks.some(x=>x.name==="Actual offline silent video playback"&&x.passed));
  assert(!JSON.stringify(videoResult).includes("media.invalid"));
  console.log("PASS: production snapshot API emits verified offline playable video without source media");
+ const docResponse=await postSnapshot({url:"https://fixture.invalid/documents",snapshot:'<title>Document editor</title><main><h1>Document editor</h1><button>New page</button><button>Add block</button><div contenteditable="true">PRIVATE_SOURCE_DOCUMENT</div></main>',permissionConfirmed:true});
+ assert.equal(docResponse.status,200);const docResult=await docResponse.json();
+ assert.deepEqual(docResult.spec.workflowOrder,["documents"]);
+ assert.equal(docResult.validation.status,"local-checks-passed",JSON.stringify(docResult.validation));
+ assert(!JSON.stringify(docResult).includes("PRIVATE_SOURCE_DOCUMENT"));
+ console.log("PASS: production snapshot API delivers tested independent local document workspace");
+
 
  const boardMarkup='<title>Kanban board</title><main><h1>Kanban board</h1><button>Add New Task</button><section><h2>To Do</h2><article><h3>UNIMPORTED_TASK</h3></article></section><section><h2>In Progress</h2></section><section><h2>Done</h2></section></main>';
  const boardResponse=await postSnapshot({url:"https://fixture.invalid/board",snapshot:boardMarkup,permissionConfirmed:true});
@@ -287,6 +294,36 @@ try {
   await page.getByRole("button",{name:"Use URL only instead"}).click();
   assert.equal(await page.getByLabel("Rendered HTML file (512 KiB max)").inputValue(),"");
   console.log("PASS: production dashboard snapshot upload, consent, result and reset");
+  // A genuine dashboard snapshot upload must be usable in the isolated
+  // preview, and the downloaded standalone must persist its own changes.
+  await page.getByLabel("Public website URL").fill("https://fixture.invalid/documents-ui");
+  await page.getByLabel("Rendered HTML file (512 KiB max)").setInputFiles({name:"editor.html",mimeType:"text/html",buffer:Buffer.from('<title>Document editor</title><main><h1>Document editor</h1><button>New page</button><button>Add block</button><div contenteditable="true">PRIVATE_SOURCE_DOCUMENT</div></main>')});
+  await page.getByRole("checkbox",{name:"I have permission and confirm this is public, nonsensitive content."}).check();
+  await page.getByRole("button",{name:"Reconstruct",exact:true}).click();
+  await page.getByRole("heading",{name:"Document editor · content prototype",exact:true}).waitFor({timeout:60000});
+  assert(await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).isVisible());
+  const documentFrame=page.frameLocator("iframe");
+  await documentFrame.getByLabel("Page title").fill("Temporary preview");
+  await documentFrame.getByRole("button",{name:"Save page title",exact:true}).click();
+  assert(await documentFrame.getByRole("heading",{name:"Temporary preview",exact:true}).isVisible());
+  assert(await documentFrame.getByText("Changed in this temporary preview.",{exact:false}).isVisible());
+  const docDir=await mkdtemp(join(tmpdir(),"recon-doc-file-")),docOffline=await browser.newContext({offline:true,viewport:{width:390,height:844}});
+  try{
+   const transfer=page.waitForEvent("download");await page.getByRole("button",{name:"Download standalone HTML"}).click();
+   const file=join(docDir,"Document workspace.html");await (await transfer).saveAs(file);
+   assert(!(await readFile(file,"utf8")).includes("PRIVATE_SOURCE_DOCUMENT"));
+   const local=await docOffline.newPage(),outgoing=[],errors=[];
+   local.on("request",r=>{if(/^https?:/i.test(r.url()))outgoing.push(r.url());});local.on("pageerror",e=>errors.push(e.message));
+   await local.goto(pathToFileURL(file).href);
+   assert.equal(await local.getByLabel("Page title").inputValue(),"Untitled page");
+   await local.getByLabel("Page title").fill("Offline notebook");await local.getByRole("button",{name:"Save page title",exact:true}).click();
+   await local.getByRole("button",{name:"Add paragraph block",exact:true}).click();
+   await local.getByLabel("Block 1 text").fill("Offline content");await local.getByRole("button",{name:"Save block 1",exact:true}).click();
+   await local.reload();assert.equal(await local.getByLabel("Page title").inputValue(),"Offline notebook");assert.equal(await local.getByLabel("Block 1 text").inputValue(),"Offline content");
+   assert(await local.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(outgoing,[]);assert.deepEqual(errors,[]);
+  }finally{await docOffline.close();await rm(docDir,{recursive:true,force:true});}
+  await page.getByRole("button",{name:"Use URL only instead"}).click();
+  console.log("PASS: real dashboard document preview, downloaded standalone offline file, and reload persistence");
   // Optional separate real-world smoke test; no model usage or automated arbitrary crawling.
   if(process.env.RECON_SMOKE_URL){
    await page.getByLabel("Public website URL").fill(process.env.RECON_SMOKE_URL);

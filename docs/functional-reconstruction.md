@@ -11,7 +11,7 @@ Pipeline: bounded public discovery -> normalized evidence (routes, UI, interacti
 - Model interface: server-only configurable OpenAI-compatible endpoint/key/model, optional Gemini, deterministic fallback with explicit status. Azure student model is exclusively owner's educational demo/test; repository users bring own model and account. No committed tokens or paid resources without authorization.
 - Public URL handling must reject private addresses, unsafe ports/schemes, credentials, redirects to private ranges; apply limits/egress isolation and no unsafe source scripts. Do not run arbitrary model-produced code outside reviewed sandbox. Distinguish public source HTML from source authority.
 - End-to-end local fixtures and browser checks; assert real UI state transitions, no outgoing source calls, desktop/mobile layout, no false success badge. Validate code, avoid overwriting projects, preserve original workflow. Report limitations honestly.
-- Milestones by Dec 31: safe input and evidence planner; standalone interactions; URL-to-preview/download; provider integration and fallback; richer evidence/routes and visual checks; documented tests, verified branch and release report.
+- Incremental milestones (no fixed deadline): safe input and evidence planner; standalone interactions; URL-to-preview/download; provider integration and fallback; richer evidence/routes and visual checks; documented tests, verified branch and release report.
 
 Current checkpoint: initial four-family independent runtime, static public HTML capture, `/reconstruct` UI and download, unit tests and fixture browser tests. The runtime is template-based, not a pixel-perfect clone. Dynamic discovery, custom model integration and per-job visual/interaction verification are pending.
 
@@ -43,3 +43,19 @@ Collection sorting is a second composable capability: visible sort controls or I
 Analytics/dashboard signals enable an additional renderer with synthetic metric totals, two date ranges, search, visual bars and saved metrics. The calculations and chart/search interaction are verified in-browser, with no source account or actual metric claims. The model allowlist includes analytics. Production live smoke tests download the actual export, open it in a fresh offline browser context, save a record, reload and verify persistence; local fixtures also verify a user-created workspace task across a file reload. Local storage keys distinguish renderer families.
 
 Music playback now respects the displayed collection when a track is chosen (including playlists), with next/previous and shuffle/repeat. Local playlist names can be changed and playlists deleted. Regressions test queue behavior, repeat, rename and reload persistence.
+
+### Evidence-driven document workspace
+
+A document editor is recognized only when a visible editable region in main,
+an explicit document/page/block editor label and explicit page and block
+creation controls are present. No domain/brand lookup is used. The source
+editable content is not included in generic text capture. The dedicated local
+workspace has 40 pages, nesting up to four child levels, and up to 60 blocks
+per page (2,000 characters per block). It supports creation, explicit title
+and text saves, paragraph/heading/checklist blocks, completion, block reorder
+and deletion of leaf pages. It never sends document labels to a model.
+No source page content is copied, and no collaboration or rich editor
+semantics are implied. The restricted dashboard iframe is temporary; use
+the standalone document or loopback editable export for browser-local
+persistence. Storage invalidity or a detected intervening edit fails closed;
+this is not a concurrent multi-user editor, durable backup, or sync system.

@@ -27,7 +27,7 @@ is attempted.
 | [YouTube](https://www.youtube.com/) | DNS unavailable | root not disallowed | Native video player with original silent demonstration clips, seek, speed, captions, queue, search, saved clips | actual public layout, source navigation and video-specific metadata/behavior |
 | [Spotify](https://open.spotify.com/) | DNS unavailable | root not disallowed | Local original audio, playback controls, playlist creation/editing and persistence | source menu, full library navigation, licensed catalog unavailable |
 | [Trello](https://trello.com/) | DNS unavailable | root not disallowed | Local Kanban, task status, drag/drop, persistence | observed board view, list management and richer card details |
-| [Notion](https://www.notion.com/) | DNS unavailable | root not disallowed | generic content navigation only | nested pages, block editing, document persistence |
+| [Notion](https://www.notion.com/) | DNS unavailable | root not disallowed | independent local nested pages, paragraph/heading/checklist blocks, rename/reorder/delete, reload persistence | actual source page hierarchy, editor semantics, collaboration and cloud sync |
 | [Amazon India](https://www.amazon.in/) | DNS unavailable | disallowed for user-fetch agents | Catalog search, local cart and synthetic order | authorized public product page layout, variants, richer order details |
 | [Uber](https://www.uber.com/) | DNS unavailable | root not disallowed | no ride workflow | local address fields, simulated fare and trip status, maps with authorized data |
 | [Discord](https://discord.com/) | DNS unavailable | root not disallowed | no messaging workflow | local servers, channels, messages, state |
@@ -66,3 +66,7 @@ Use an independently authored public-app fixture or an explicitly
 authorized source snapshot when access is unavailable. Do not change
 identity or network to bypass a site's restrictions. Keep offline fixture,
 actual public evidence and external-private service coverage separate.
+
+### Document workspace checkpoint (December 30)
+
+The previous video/benchmark commit passed independent [CI 52695814579](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52695814579). An original document-editor fixture supplies a visible editable main region and explicit page/block controls; editor contents are excluded, and an independent workspace starts empty. Nested pages and editable typed blocks are local only. Preview edits are temporary; standalone/loopback exports persist per browser origin. No Notion homepage or workspace was recovered; source parity remains 0/8.

@@ -577,3 +577,45 @@ assert.equal(clipReport.status,"local-checks-passed",JSON.stringify(clipReport))
 assert(clipReport.checks.some(c=>c.name==="Actual offline silent video playback"&&c.passed));
 assert(clipReport.checks.some(c=>c.name==="Video seek and pause"&&c.passed));
 console.log("PASS: independent video capture, real silent sample playback, seek, playback rate, captions, queue and search/save");
+
+const documentSource='<title>Document editor</title><main><h1>Document editor</h1><button>New page</button><button>Add block</button><div contenteditable="true" aria-label="Edit body">PRIVATE_DOCUMENT_SENTINEL<h2>PRIVATE_BLOCK_HEADING</h2></div><div hidden contenteditable="true">PRIVATE_HIDDEN</div></main>';
+const docEvidence=await observeHtml(documentSource,"https://documents.example/");
+assert.equal(docEvidence.documentEditorCount,1);
+assert(!JSON.stringify(docEvidence).includes("PRIVATE_DOCUMENT_SENTINEL"));
+assert(!JSON.stringify(docEvidence).includes("PRIVATE_BLOCK_HEADING"));
+const hiddenDoc=await observeHtml('<title>Document editor</title><main><h1>Document editor</h1><button>New page</button><button>Add block</button><form><div contenteditable="true">PRIVATE_FORM_EDITOR</div></form><div hidden contenteditable="true">PRIVATE_HIDDEN</div></main>',"https://documents.example/hidden");
+assert.equal(hiddenDoc.documentEditorCount,0);assert(!renderStandalone(hiddenDoc).spec.extensions.documents);
+const docResult=renderStandalone(docEvidence);
+assert.deepEqual(docResult.spec.workflowOrder,["documents"]);
+assert(!docResult.html.includes("PRIVATE_DOCUMENT_SENTINEL"));assert(!JSON.stringify(docResult.projectFiles).includes("PRIVATE_BLOCK_HEADING"));
+const docReport=await verifyStandalone(docResult);
+assert.equal(docReport.status,"local-checks-passed",JSON.stringify(docReport));
+assert(docReport.checks.some(c=>c.name==="Document reload retains selected page, order and completion"&&c.passed));
+console.log("PASS: independent document capture, nested pages, block edits/reorder/checklist, reload, deletion, no source content");
+
+const docBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const docPage=await docBrowser.newPage({viewport:{width:390,height:844}});
+ await docPage.setContent('<iframe sandbox="allow-scripts allow-modals"></iframe>');
+ await docPage.locator("iframe").evaluate((f,html)=>{f.srcdoc=html;},docResult.html);
+ const preview=docPage.frameLocator("iframe");
+ await preview.getByLabel("Page title").fill("Preview note");
+ await preview.getByRole("button",{name:"Save page title",exact:true}).click();
+ assert(await preview.getByRole("heading",{name:"Preview note",exact:true}).isVisible());
+ assert(await preview.getByText("Changed in this temporary preview.",{exact:false}).isVisible());
+ // Export localStorage is validated, including cycles and hostile text.
+ const url="http://document-test.invalid/";
+ await docPage.route(url,r=>r.fulfill({contentType:"text/html",body:docResult.html}));
+ await docPage.goto(url);
+ await docPage.getByLabel("Page title").fill("<img src=x onerror=alert(1)>");
+ await docPage.getByRole("button",{name:"Save page title",exact:true}).click();
+ assert(await docPage.getByRole("heading",{name:"<img src=x onerror=alert(1)>",exact:true}).isVisible());
+ assert.equal(await docPage.locator("img").count(),0);
+ const key=await docPage.evaluate(()=>Object.keys(localStorage).find(k=>k.endsWith(":documents:v1")));
+ await docPage.evaluate(k=>{const x=JSON.parse(localStorage.getItem(k));x.pages[0].parent=x.pages[0].id;localStorage.setItem(k,JSON.stringify(x));},key);
+ await docPage.reload();
+ assert(await docPage.getByText("Document storage is unavailable or invalid.",{exact:false}).isVisible());
+ assert.equal(await docPage.getByLabel("Page title").count(),0);
+ assert.equal(await docPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).pages[0].parent,key),1);
+}finally{await docBrowser.close();}
+console.log("PASS: sandboxed preview edits are temporary; hostile document text inert; corrupted hierarchy fails closed");

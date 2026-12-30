@@ -29,6 +29,7 @@ const mixed=[
 // default provider run is still exactly five mixed requests. Opt in to one
 // of the additional model-eligible cases using --case=NAME.
 const structural=[
+ {name:"block-documents",profile:"content",primary:"documents",modules:["documents"],required:["document-workspace"],evidence:{title:"Document editor",headings:["Document editor"],controls:["New page","Add block"],documentEditorCount:1}},
  {name:"native-video",profile:"content",primary:"video",modules:["video","collection"],required:["video-player"],evidence:{title:"Video player workshop",headings:["Video player"],videoPlayerCount:1}},
  {name:"native-calculator",profile:"content",primary:"calculator",modules:["calculator"],required:["calculator"],evidence:{title:"Basic calculator",headings:["Calculator"],controls:[...Array.from({length:10},(_,i)=>String(i)),"+","-","*","/","="]}},
  {name:"sortable-table",profile:"content",primary:"table",modules:["table"],required:["table"],evidence:{title:"Sortable data table",headings:["Data table"],tableColumns:[{label:"Item",sortable:true},{label:"Count",sortable:true},{label:"Notes",sortable:false}]}},
