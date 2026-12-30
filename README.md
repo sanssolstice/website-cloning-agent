@@ -215,3 +215,23 @@ initial source disable image capture. Local standalone and editable
 exports embed only normalized raster data, never remote image requests.
 The option does not reproduce arbitrary galleries, video, audio, copyrighted
 music or private content, and does not grant any rights to source images.
+
+### Source-first page geometry
+
+For pages with a visible public navigation group and multiple semantic content
+panels, the renderer preserves the observed heading order, measured row and
+column positions, panel sizing/padding and caption typography using a bounded
+responsive grid, rather than replacing the page with generic cards. It also
+supports editorial panels without sales buttons, including genuine sidebars.
+An apparent narrow nav that overlaps a main panel (for example a collapsed
+flyout in inert capture) is not treated as a desktop sidebar. Supported visible
+same-document anchor relationships become independent local panel navigation;
+raw source hrefs, scripts and IDs are not imported. If a wordmark heading is
+unavailable with images blocked, matched visible CTA accessibility labels can
+recover its public title without reading hidden source text.
+
+The geometry is approximate (rounded to 1% columns); complex overlaps,
+unobserved media, hidden navigation, skipped panels and responsive behavior
+outside the supported layout cannot be reconstructed from this evidence.
+The separate mobile layout stacks panels, not necessarily exactly as the source.
+The existing local workflows remain independent, not the original backend.

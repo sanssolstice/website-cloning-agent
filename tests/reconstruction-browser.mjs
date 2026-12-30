@@ -490,3 +490,71 @@ const blockedRaster=await observeHtml(rasterMarkup.replace("/assets/hero.png","h
 });
 assert.equal(blockedRaster.rasterCount,0);assert(!renderStandalone(blockedRaster).html.includes("data:image/png;base64,"));
 console.log("PASS: opted-in owned PNG/JPEG hero images, no default fetch, hidden/cross-origin refusal, byte/type validation, offline standalone and editable data, no model asset disclosure");
+
+// Independent authored sites: compare real browser source rectangles against
+// the actual export, including asymmetric 3-column widths and sidebar pages
+// without shop/learn-more calls to action.
+const geometryFixtures=[
+ {name:"asymmetric public collection",html:`<!doctype html><title>Field Instruments</title><style>
+ body{margin:0;font:16px Arial}nav{height:60px;display:flex;gap:28px;align-items:center;justify-content:center;background:#182c45;color:white}nav a{color:inherit}
+ main{display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px;padding:20px 48px}section{background:#eef3f5;box-sizing:border-box;height:260px;padding:24px}section:first-child{grid-column:1/-1;height:240px;background:#ece7d6}h2{font-size:28px;margin:0 0 12px}p{font-size:18px;margin:0}a{color:#205a97}
+ @media(max-width:650px){main{display:block;padding:12px}section{height:auto;min-height:160px;margin-bottom:12px}}</style><nav><a href="#overview">Overview</a><a href="#field">Field</a><a href="#lab">Lab</a></nav><main>
+ <section id="overview"><h2>Overview</h2><p>Original field instruments designed for observation.</p><a href="#field">Explore</a></section>
+ <section id="field"><h2>Field</h2><p>Compact measurement instruments.</p></section>
+ <section id="lab"><h2>Lab</h2><p>Bench equipment for calibration.</p></section>
+ <section><h2>Notes</h2><p>Practical measurement notes.</p></section></main>`},
+ {name:"editorial sidebar",html:`<!doctype html><title>Independent Handbook</title><style>
+ body{margin:0;font:16px Georgia;display:grid;grid-template-columns:240px 1fr;gap:32px}nav{height:660px;background:#e9eff5;display:flex;flex-direction:column;gap:18px;padding:24px;box-sizing:border-box}main{padding:16px 64px 16px 0}section{box-sizing:border-box;background:#f6f4ee;padding:24px;height:180px;margin-bottom:18px}h2{font-size:24px;margin:0 0 10px}p{font-size:16px;margin:0}
+ @media(max-width:650px){body{display:block}nav{height:auto;flex-direction:row;flex-wrap:wrap}main{padding:12px}}</style><nav><a href="#start">Start</a><a href="#methods">How it works</a><a href="#glossary">Glossary</a></nav><main>
+ <section id="start"><h2>Start</h2><p>A short introduction to the field.</p></section><section id="methods"><h2>Methods</h2><p>Observation, measurement and recording.</p></section><section id="glossary"><h2>Glossary</h2><p>Plain language reference terms.</p></section></main>`}
+];
+const geometryBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ for(const fixture of geometryFixtures){
+  const sourcePage=await geometryBrowser.newPage({viewport:{width:1440,height:900}}),outputPage=await geometryBrowser.newPage({viewport:{width:1440,height:900}});
+  await sourcePage.setContent(fixture.html);
+  const read=async(page,selector)=>page.locator(selector).evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height}}));
+  const sourceBoxes=await read(sourcePage,"main section");
+  const evidence=await observeHtml(fixture.html,"https://owned.example/handbook");
+  const generated=renderStandalone(evidence);
+  assert(generated.spec.landing?.geometry,fixture.name);
+  await outputPage.setContent(generated.html);
+  const resultBoxes=await read(outputPage,".source-panel");
+  assert.equal(resultBoxes.length,sourceBoxes.length,fixture.name);
+  for(const [i,box] of sourceBoxes.entries()){
+   assert(Math.abs(resultBoxes[i].x-box.x)<=15,`${fixture.name}: panel ${i} x ${resultBoxes[i].x} vs ${box.x}`);
+   assert(Math.abs(resultBoxes[i].width-box.width)<=15,`${fixture.name}: panel ${i} width ${resultBoxes[i].width} vs ${box.width}`);
+   assert(Math.abs(resultBoxes[i].y-box.y)<=20,`${fixture.name}: panel ${i} y ${resultBoxes[i].y} vs ${box.y}`);
+   assert(Math.abs(resultBoxes[i].height-box.height)<=20,`${fixture.name}: panel ${i} height ${resultBoxes[i].height} vs ${box.height}`);
+  }
+  await outputPage.getByRole("navigation",{name:"Observed navigation"}).getByRole("button",{name:fixture.name==="editorial sidebar"?"How it works":"Lab",exact:true}).click();
+  const expectedTarget=fixture.name==="editorial sidebar"?1:2;
+  const scrollTarget=await outputPage.locator("#source-panel-"+expectedTarget).evaluate(n=>({top:n.getBoundingClientRect().top,y:scrollY,max:document.documentElement.scrollHeight-innerHeight}));
+  assert(scrollTarget.y>0&&Math.abs(scrollTarget.top)<=2||scrollTarget.y>=scrollTarget.max-2&&scrollTarget.top<900,fixture.name+": explicit anchor navigation");
+  if(fixture.name==="asymmetric public collection"){
+    assert.deepEqual(generated.spec.landing.blocks[0].actionTargets,[1]);
+    await outputPage.locator("#source-panel-0").getByRole("button",{name:"Explore"}).click();
+    assert(await outputPage.locator("#source-panel-1").evaluate(n=>n.getBoundingClientRect().top>=-2&&n.getBoundingClientRect().top<innerHeight));
+  }
+  await outputPage.setViewportSize({width:390,height:844});
+  assert(await outputPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),fixture.name);
+  assert(await outputPage.locator(".source-panel").evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().width>=innerWidth-2)));
+  const report=await verifyStandalone(generated);
+  assert.equal(report.status,"local-checks-passed",fixture.name+": "+JSON.stringify(report));
+  console.log("PASS: independent "+fixture.name+" surface; desktop x/width within 15px, y/height within 20px, responsive mobile and local workflows");
+  await sourcePage.close();await outputPage.close();
+ }
+}finally{await geometryBrowser.close();}
+
+const flyoutHtml=`<title>Public device guide</title><style>body{margin:0}nav{position:absolute;width:280px;height:800px;display:flex;flex-direction:column}main{padding-top:70px}section{height:260px;background:#eee}h2{margin:0}</style><nav><a href="#overview">Overview</a><a href="#second">Second</a><a href="#third">Third</a></nav><main><section id="overview"><h2>Overview</h2><p>Public introduction.</p><a href="#second">Explore</a></section><section id="second"><h2>Second</h2><p>Second example.</p></section><section id="third"><h2>Third</h2><p>Third example.</p></section></main>`;
+const flyoutEvidence=await observeHtml(flyoutHtml,"https://owned.example/guide");
+const flyoutResult=renderStandalone(flyoutEvidence);assert.equal(flyoutResult.spec.landing.geometry.sidebar,false);assert.equal(flyoutResult.spec.landing.geometry.nav.uncertain,true);assert(flyoutEvidence.warnings.some(w=>w.includes("overlap")));
+const flyoutBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{const p=await flyoutBrowser.newPage({viewport:{width:1440,height:900}});await p.setContent(flyoutResult.html);const bounds=await p.evaluate(()=>({n:document.querySelector(".source-navigation").getBoundingClientRect().toJSON(),b:document.querySelector(".source-panel").getBoundingClientRect().toJSON()}));assert(bounds.n.bottom<=bounds.b.top&&bounds.n.width>=1438);assert.equal((await verifyStandalone(flyoutResult)).status,"local-checks-passed");}finally{await flyoutBrowser.close();}
+console.log("PASS: overlapping source flyout cannot become a fake desktop sidebar over a full-width hero");
+const logoHeadingSource=`<title>Device previews</title><style>body{margin:0}nav{height:50px;display:flex}section{height:300px}h2.logo{width:0;height:0;overflow:hidden}</style><nav><a href="#one">One</a><a href="#two">Two</a><a href="#three">Three</a></nav><main><section id="one"><h2 class="logo"><picture><img src="/wordmark.png" alt=""></picture><span hidden>HIDDEN_LOGO_PRIVATE_TEXT</span></h2><p>First public product.</p><a href="#two" aria-label="Learn more, Model One">Learn more</a><a href="#two" aria-label="Buy, Model One">Buy</a></section><section id="two"><h2>Model Two</h2><p>Second public product.</p><a href="#one">Explore</a></section></main>`;
+const logoEvidence=await observeHtml(logoHeadingSource,"https://owned.example/");
+assert.deepEqual(logoEvidence.landing.blocks.map(b=>b.title),["Model One","Model Two"]);
+assert(!renderStandalone(logoEvidence).html.includes("HIDDEN_LOGO_PRIVATE_TEXT"));
+assert.equal((await verifyStandalone(renderStandalone(logoEvidence))).status,"local-checks-passed");
+console.log("PASS: public image-wordmark heading recovered from matched visible CTA accessible labels; hidden text excluded");

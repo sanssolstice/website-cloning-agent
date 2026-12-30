@@ -685,3 +685,14 @@ test("raster transport returns only bounded JPEG or PNG bytes; rejects redirects
    await assert.rejects(request("/large"),/Source resource exceeds size limit/);
  }finally{await new Promise(r=>server.close(r));}
 });
+
+import {pageGeometry} from "../lib/reconstruction/page-geometry.mjs";
+test("page geometry supports measured asymmetric rows and rejects overlap or out-of-bounds input",()=>{
+ const nav={x:0,y:0,width:1440,height:60},b=(x,y,width,height)=>({box:{x,y,width,height}});
+ const measured=pageGeometry({nav,align:"center"},[b(0,60,1440,300),b(60,380,620,240),b(700,380,680,240)]);
+ assert.deepEqual(measured.positions,[{start:1,span:100,row:1,gap:0},{start:5,span:43,row:2,gap:20},{start:50,span:47,row:2,gap:20}]);
+ assert.equal(pageGeometry({nav},[b(0,60,1000,100),b(500,60,600,100)]),null);
+ assert.equal(pageGeometry({nav},[b(0,60,1000,100),b(0,1000,2000,100)]),null);
+ const flyout=pageGeometry({nav:{x:0,y:0,width:279,height:867},align:"left"},[b(0,69,1440,692),b(0,800,1440,300)]);
+ assert.equal(flyout.sidebar,false);assert.equal(flyout.nav.uncertain,true);assert.equal(flyout.nav.span,100);assert.equal(flyout.positions[0].gap,25);
+});
