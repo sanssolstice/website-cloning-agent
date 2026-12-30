@@ -1,0 +1,157 @@
+{
+  "checklist": {
+    "version": "1.6.0",
+    "license": "MIT",
+    "main": "package/dist/checklist.umd.js",
+    "tarball": "editorjs-checklist-1.6.0.tgz",
+    "sha512": "hRNP36DInr73mSK3noHBQeoQb7DA12ANfqTXufEkTgQzx+k4mRJ0HdeGukTIR4JbwjHJ9ecUBnnQqIEGnxCFEg==",
+    "files": {
+      "package/dist/checklist.umd.js": "c6e7d3cbe53af03fcb9a10c89607164485a253537e428a4afae961566ffbff9d",
+      "package/LICENSE": "0766cffa5ec1b9ac4b4442b4fe17758562c913a01d6c200fa7c3b222d579349e"
+    }
+  },
+  "code": {
+    "version": "2.9.4",
+    "license": "MIT",
+    "main": "package/dist/code.umd.js",
+    "tarball": "editorjs-code-2.9.4.tgz",
+    "sha512": "c0zyWodNqjL/0WI67sZvACIOFU9IAHG0UeeIpjss8pZGGNBum+UWkh7nKULK0SYvaOrdPdlWWqjuFU1TFA5jUA==",
+    "files": {
+      "package/dist/code.umd.js": "ea43829cdc5b3e8a73bb9dd36892ed25c97589de5995420438f46803bbb0534b",
+      "package/LICENSE": "99f040592bf043fe713fc7fce61132cb74cb7c6cfc81be0ccb2d5be93282a098"
+    }
+  },
+  "delimiter": {
+    "version": "1.4.2",
+    "license": "MIT",
+    "main": "package/dist/delimiter.umd.js",
+    "tarball": "editorjs-delimiter-1.4.2.tgz",
+    "sha512": "S8q2LpeYdYkVShLp7K8c4HLthDHBevLw+sT+iO0+SH0oMvFmld9SUon3DFzMQ2gG07EOdZGRZ958+sVxyvFjZw==",
+    "files": {
+      "package/dist/delimiter.umd.js": "89db0b30a837bc06a9fd0b800793c207b9e84cf89a88763225b5989f4da1036e",
+      "package/LICENSE": "99f040592bf043fe713fc7fce61132cb74cb7c6cfc81be0ccb2d5be93282a098"
+    }
+  },
+  "editorjs": {
+    "version": "2.31.7",
+    "license": "Apache-2.0",
+    "main": "package/dist/editorjs.umd.js",
+    "tarball": "editorjs-editorjs-2.31.7.tgz",
+    "sha512": "te4wI1heK3B8s0pz1asyRPEmOglfkb9ex5nvvCN5OUVDLSnohTszI+yyLI73qOIuUWxenIvJYkOuGHzh/a47Hw==",
+    "files": {
+      "package/dist/editorjs.umd.js": "2eb726ea7fd85055be6c9b236b1276631867dab8c55bf16459ea2595d9be47db",
+      "package/LICENSE": "b946f387bbb7de6843c0db34f87a8956f229d220b3bf81b16b8425788cacf3ed",
+      "package/dist/vendor.LICENSE.txt": "5036145ccfecb0e36f330f6a4858223545571b8e2cf068ca2881c25a67e74f59"
+    }
+  },
+  "embed": {
+    "version": "2.8.0",
+    "license": "MIT",
+    "main": "package/dist/embed.umd.js",
+    "tarball": "editorjs-embed-2.8.0.tgz",
+    "sha512": "GkgL07M1GmRXq+vtYPkP9RLoij19mIMeyr5GrNo/0Km2XHmvDz2h6KHsDbiHXbq/5hZ5UgWi86kr+/aK165OBg==",
+    "files": {
+      "package/dist/embed.umd.js": "b5c09c7c86c413955206a01a5b1dcb27fc1e5fed1c1c8594487bb26df7121f5f",
+      "package/LICENSE.md": "99f040592bf043fe713fc7fce61132cb74cb7c6cfc81be0ccb2d5be93282a098"
+    }
+  },
+  "header": {
+    "version": "2.8.9",
+    "license": "MIT",
+    "main": "package/dist/header.umd.js",
+    "tarball": "editorjs-header-2.8.9.tgz",
+    "sha512": "eBL9/PLDKiE9ADZycmgps3PLz9Lw8w6rPFXr0mfHuhHQI/ynP/q1vLpyruBrRCflTLD2Dlj5nYPoJjL5mP/MFw==",
+    "files": {
+      "package/dist/header.umd.js": "4a41c871c64dee885fe3eedd26654a759aac772cc974e4e9cded8cc944a35c57",
+      "package/LICENSE": "99f040592bf043fe713fc7fce61132cb74cb7c6cfc81be0ccb2d5be93282a098"
+    }
+  },
+  "inline-code": {
+    "version": "1.5.2",
+    "license": "MIT",
+    "main": "package/dist/inline-code.umd.js",
+    "tarball": "editorjs-inline-code-1.5.2.tgz",
+    "sha512": "IpEvwMTP3q89T/6vTi3ACoSMOcTdywtMsci1w19+Z/lxQn/NVuVah++ro93wQ/1ZVTyCr+TPUCchxwzY1/xaMg==",
+    "files": {
+      "package/dist/inline-code.umd.js": "495eeb674d0848fd07810bd2335fa08c569ee05739bb15756d5774e433e32cd0",
+      "package/LICENSE": "99f040592bf043fe713fc7fce61132cb74cb7c6cfc81be0ccb2d5be93282a098"
+    }
+  },
+  "link": {
+    "version": "2.6.2",
+    "license": "MIT",
+    "main": "package/dist/link.umd.js",
+    "tarball": "editorjs-link-2.6.2.tgz",
+    "sha512": "3cPx6M4ZvwDDvsi0E0fvMR3rvveAV/C0GRo1JLeZJ9cG9QgyoNolj4eu5Eqx3/r1XTC/he54qYEIZ/Dc4Lr4Ow==",
+    "files": {
+      "package/dist/link.umd.js": "2bc545bd0dfa8044665e566a365fe6b9a8ff134e6b3d01d9aa9972b706119a87",
+      "package/LICENSE": "250e35bbbe2fc0ad6556fe0de9b3339f53408f48146abe40ecb05d070026e0bb"
+    }
+  },
+  "list": {
+    "version": "1.10.0",
+    "license": "MIT",
+    "main": "package/dist/list.umd.js",
+    "tarball": "editorjs-list-1.10.0.tgz",
+    "sha512": "zXCHaNcIscpefnteBOS3x+98f/qBgEVsv+OvtKoTDZipMNqck2uVG+X2qMQr8xcwtJrj9ySX54lUac9FDlAHnA==",
+    "files": {
+      "package/dist/list.umd.js": "55f69b5210785b7a04f3676946c2b40998563798129112b8489bc150ca56bdd3",
+      "package/LICENSE": "99f040592bf043fe713fc7fce61132cb74cb7c6cfc81be0ccb2d5be93282a098"
+    }
+  },
+  "marker": {
+    "version": "1.4.0",
+    "license": "MIT",
+    "main": "package/dist/marker.umd.js",
+    "tarball": "editorjs-marker-1.4.0.tgz",
+    "sha512": "5ipEXfL44jTTRzgNp/p/YjMO7jT08S5z4V8qA3FFJTfdhKgQyM3mvP1zpdYKw47ZZpVWMCncvk5Nto3BxihEtg==",
+    "files": {
+      "package/dist/marker.umd.js": "2e00d5c67aa28122f24aecb1c5baf68b9f363fbcd8edb606ea00e0ad64459c39",
+      "package/LICENSE": "99f040592bf043fe713fc7fce61132cb74cb7c6cfc81be0ccb2d5be93282a098"
+    }
+  },
+  "quote": {
+    "version": "2.7.6",
+    "license": "MIT",
+    "main": "package/dist/quote.umd.js",
+    "tarball": "editorjs-quote-2.7.6.tgz",
+    "sha512": "D01KUMSDj2r+6Z+xjDkQqI+y6URpeHCvj0+P4pah+GtkG040lWjFb2H4pgHFXuol2cbfyAoraYSw85fuPheCvw==",
+    "files": {
+      "package/dist/quote.umd.js": "5148cdbf4318d30da8b1756b004e899773761755e143ab986fffc848328f41ee",
+      "package/LICENSE": "99f040592bf043fe713fc7fce61132cb74cb7c6cfc81be0ccb2d5be93282a098"
+    }
+  },
+  "simple-image": {
+    "version": "1.6.0",
+    "license": "MIT",
+    "main": "package/dist/simple-image.umd.js",
+    "tarball": "editorjs-simple-image-1.6.0.tgz",
+    "sha512": "WvdGfQPlozwZd3PXQrJnRXk6gEYbv1U2vRupYJ6lTd3/UsLInXYUX5jSFcnGB5ZMH3bd0JDZfcb4d4Sv1/1big==",
+    "files": {
+      "package/dist/simple-image.umd.js": "df174a99e54e6248edea78752ccacb47ebae96b9d96548c0c0806ec4123c8719",
+      "package/LICENSE": "99f040592bf043fe713fc7fce61132cb74cb7c6cfc81be0ccb2d5be93282a098"
+    }
+  },
+  "table": {
+    "version": "2.4.6",
+    "license": "MIT",
+    "main": "package/dist/table.umd.js",
+    "tarball": "editorjs-table-2.4.6.tgz",
+    "sha512": "2dtum3RGqyXHX9OoMsmz92piSrzwy+QWnpN/Kt5n0oVHFfpeJwd25xLzwPVjwMlvUYrun1VPrKio5/63SLGbuQ==",
+    "files": {
+      "package/dist/table.umd.js": "e2884f2ba86cbe45a979f18c5d0ddf96ab92d9f8243808ad6ba107210e250846",
+      "package/LICENSE": "03a89e2de7e6e09b1ae79da098cdd5663168fddf174bfd7c1e9c15cc8dc66901"
+    }
+  },
+  "warning": {
+    "version": "1.4.1",
+    "license": "MIT",
+    "main": "package/dist/warning.umd.js",
+    "tarball": "editorjs-warning-1.4.1.tgz",
+    "sha512": "7A+irJ6gIh6li4DC7qw/NiWCThlBgtoPUeeIVdldVjoATAu+a1GjS+w/5L24ReacgQJNPVQPPCoMaS1nB83agw==",
+    "files": {
+      "package/dist/warning.umd.js": "90ce52426cd97d0ddf8cb6dfdc01c787d1ab0d2b0fa1fab65cd102f5bce1d37e",
+      "package/LICENSE": "99f040592bf043fe713fc7fce61132cb74cb7c6cfc81be0ccb2d5be93282a098"
+    }
+  }
+}

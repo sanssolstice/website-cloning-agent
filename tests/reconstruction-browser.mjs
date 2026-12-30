@@ -619,3 +619,25 @@ try{
  assert.equal(await docPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).pages[0].parent,key),1);
 }finally{await docBrowser.close();}
 console.log("PASS: sandboxed preview edits are temporary; hostile document text inert; corrupted hierarchy fails closed");
+
+const inlineSource='<title>Block editor</title><style>main{max-width:650px;margin:0 auto}body{margin:20px}</style><main><h2 contenteditable="true">PRIVATE_INLINE_HEADING</h2><p contenteditable="true">PRIVATE_INLINE_BODY</p><div role="menu"><button role="menuitem">Text</button><button role="menuitem">Heading</button><button role="menuitem">Checklist</button></div></main>';
+const inlineEvidence=await observeHtml(inlineSource,"https://editor.example/");
+assert.equal(inlineEvidence.blockEditorCount,2);assert(inlineEvidence.blockToolMenu);assert(!JSON.stringify(inlineEvidence).includes("PRIVATE_INLINE_"));
+const hiddenMenu=await observeHtml(inlineSource.replace('<div role="menu">','<div role="menu" style="height:0;overflow:hidden">'),"https://editor.example/hidden");
+assert.equal(hiddenMenu.blockToolMenu,false);assert(!renderStandalone(hiddenMenu).spec.extensions.blockEditor);
+const inlineResult=renderStandalone(inlineEvidence);assert.deepEqual(inlineResult.spec.workflowOrder,["block-editor"]);
+assert.equal((await verifyStandalone(inlineResult)).status,"local-checks-passed");
+const inlineBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const page=await inlineBrowser.newPage({viewport:{width:390,height:844}}),url="http://inline-editor-test.invalid/";
+ await page.route(url,r=>r.fulfill({contentType:"text/html",body:inlineResult.html}));await page.goto(url);
+ const field=page.getByLabel("Block 1 text",{exact:true});await field.fill("<img src=x onerror=alert(1)>");
+ await page.getByRole("button",{name:"Save JSON",exact:true}).click();
+ assert.equal(await page.locator("img").count(),0);
+ assert.equal(JSON.parse(await page.getByLabel("Saved document JSON").textContent()).blocks[0].text,"<img src=x onerror=alert(1)>");
+ const key=await page.evaluate(()=>Object.keys(localStorage).find(k=>k.endsWith(":block-editor:v1")));
+ await page.evaluate(k=>localStorage.setItem(k,"corrupted"),key);await page.reload();
+ assert(await page.getByText("Existing data is unavailable; reload after resolving storage.",{exact:true}).isVisible());
+ assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),"corrupted");
+}finally{await inlineBrowser.close();}
+console.log("PASS: independently observed standalone block toolbox, hidden menu ignored, plaintext hostile text inert and corrupt storage preserved");

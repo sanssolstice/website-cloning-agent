@@ -113,7 +113,7 @@ test("semantic collection records enable independent composable navigation",()=>
  const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
  const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
  assert.equal(spec.profile,"content");
- assert.deepEqual(spec.extensions,{videoPlayer:false,documents:false,chat:false,faq:false,disclosures:[],sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
+ assert.deepEqual(spec.extensions,{videoPlayer:false,documents:false,blockEditor:false,chat:false,faq:false,disclosures:[],sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
  assert.equal(spec.content.headings.length,9);
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
@@ -390,7 +390,7 @@ test("single-case model benchmark calls only the selected synthetic fixture",asy
  try{
   const {stdout}=await run(process.execPath,[script,"--provider","--case=converter-guide"],{env,timeout:15000});
   const result=JSON.parse(stdout.trim().split(/\n/).at(-1));
-  assert.equal(result.fixtures,21);assert.equal(result.baselineCapabilitiesCorrect,21);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
+  assert.equal(result.fixtures,22);assert.equal(result.baselineCapabilitiesCorrect,22);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
   assert.match(requests[0].messages[1].content,/Unit converter/);
   await assert.rejects(run(process.execPath,[script,"--provider","--case=unknown"],{env,timeout:15000}));
   const baseline=await run(process.execPath,[script],{env,timeout:15000});
@@ -769,3 +769,14 @@ test("Kanban card controls preserve bounded lane geometry and report unsupported
 });
 
 test("chat requires explicit composer and channel creation signals, never imports message records",()=>{const e={url:"https://example.test/chat",title:"Chat workspace",headings:["Channels"],controls:["Create channel"],chatComposerCount:1,chatChannelCount:1,chatNav:true,records:[{label:"Synthetic private message"}]};const s=inferSpec(e);assert.equal(s.extensions.chat,true);assert.deepEqual(s.workflowOrder,["chat"]);assert.deepEqual(s.content.records,[]);assert.deepEqual(s.content.headings,[]);assert.equal(inferSpec({...e,chatChannelCount:0}).extensions.chat,false);assert.equal(inferSpec({...e,title:"Login to chat"}).extensions.chat,false);});
+
+test("standalone block editor requires multi-region and toolbox signals, strips document content and bypasses model",async()=>{
+ const e={url:"https://example.test/editor",title:"Block editor",headings:["Source document heading"],records:[{label:"Private-looking document text",group:"Notes"}],description:"Document body not exported",blockEditorCount:3,blockToolMenu:true,blockEditorGeometry:{desktop:{viewport:1440,left:395,width:650,top:81},mobile:{viewport:390,left:20,width:350,top:81}}};
+ const s=inferSpec(e);assert(s.extensions.blockEditor&&!s.extensions.documents);assert.deepEqual(s.workflowOrder,["block-editor"]);assert.deepEqual(s.blockEditorGeometry,e.blockEditorGeometry);
+ assert.deepEqual(s.content.headings,[]);assert.deepEqual(s.content.records,[]);assert.equal(s.content.description,"");
+ for(const p of [{blockEditorCount:1},{blockToolMenu:false},{title:"Account editor"},{title:"Welcome"}])assert(!inferSpec({...e,...p}).extensions.blockEditor);
+ const invalid=inferSpec({...e,blockEditorGeometry:{desktop:{viewport:1440,left:-1,width:650,top:81},mobile:{viewport:390,left:20,width:900,top:81}}});assert.deepEqual(invalid.blockEditorGeometry,{desktop:null,mobile:null});
+ let calls=0;const plan=await planReconstruction(e,{env:{RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock"},fetchImpl:async()=>{calls++;throw Error("unexpected");}});
+ assert.equal(calls,0);
+ const result=renderStandalone(e,plan);assert(result.html.includes("Local block editor"));assert(!result.html.includes("Private-looking document text"));assert(!result.html.includes("Source document heading"));assert(!result.html.includes("Document body not exported"));
+});

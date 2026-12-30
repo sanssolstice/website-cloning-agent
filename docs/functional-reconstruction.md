@@ -59,3 +59,18 @@ semantics are implied. The restricted dashboard iframe is temporary; use
 the standalone document or loopback editable export for browser-local
 persistence. Storage invalidity or a detected intervening edit fails closed;
 this is not a concurrent multi-user editor, durable backup, or sync system.
+
+### Standalone block editor
+A separate editable-block surface is recognized when multiple visible
+independent contenteditable regions, editor intent, and a visible grouped
+Text/Heading/Checklist toolbox are observed. It does not require or invent
+a page tree. Hidden and clipped menu options do not count. Captured editor
+data is limited to fixed capability labels and bounded centered column
+geometry, not content or arbitrary tool selectors. The output uses native
+plaintext editing, slash or button insertion, checklist completion, block
+reorder/delete, read-only mode and a separately formatted local JSON view;
+changes persist only in the standalone browser/export. The sandboxed
+dashboard is temporary, corrupted or stale storage fails without overwrite.
+Not imported: original document texts, exact source schema, other tools,
+rich text, nested list indentation, collaborative editing. See the
+[official Editor.js source comparison](eight-site-benchmark.md).

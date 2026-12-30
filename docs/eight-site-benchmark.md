@@ -233,3 +233,75 @@ checks passed. Three independent licensed locally rendered alternatives
 now compared: TaskFlow, Plyr, CHATZ. Original eight live-URL parity remains
 0/8 verified. Next target: independently authored block editor or music
 player, with original/non-protected sample assets only.
+
+### Independent block editor candidate: official Editor.js example (31 Dec)
+Apache-2.0 [Editor.js](https://github.com/codex-team/editor.js) official
+`example/example.html` at commit
+`abb6086e810a697a302d40b3a074be26b00b2355`, with the separately pinned
+Apache-2.0 core 2.31.7 and MIT plugin packages (including Header 2.8.9,
+Checklist 1.6.0 and List 1.10.0, the last chosen for the example's legacy
+global name and list data shape). Actual independent source runs locally in
+Chromium; only its reviewed HTML, CSS, JSON preview script and the explicit
+UMD files in `scripts/editorjs-holdout-packages.json` are served via an
+allowlisted synthetic origin. Original CDN script URLs are rewritten to
+local pinned files, remote font removed, example image and all external
+requests blocked. No source code or assets are included in generated
+exports. No content/account credential or real model request.
+
+Source UI passed heading creation via actual plus toolbox, typed checklist
+item and checkbox, moving checklist above the heading in the actual block
+settings, UI JSON serialization, read-only toggle and reload resets original
+demo. Observed rendered snapshot with toolbox open: 12 independent visible
+editable regions and visible Text, Heading, Checklist affordances. Capture
+does not retain original document text. Controlled ablation disabling
+structural block evidence returned an unrelated generic collection with
+`local-checks-passed`, proving why generic checks were insufficient.
+The new generic block editor classification requires multiple independent
+editable regions plus visible grouped block-tool labels and editor intent;
+hidden/clipped menus, single fields and sensitive/auth titles are not
+enough. It does not infer nested pages unless the separate page-creation
+signals exist. The generated independent text/heading/checklist editor
+supports slash insertion, local editing/reorder/delete, checkbox
+completion, read-only, JSON output and local reload persistence (persistence
+is an extra local capability; the original demonstration resets on reload).
+No source document content is imported into the model or export. It uses
+plaintext editing and its own JSON schema, NOT exact source schema, rich
+text, nested list/block indentation, table/media/tools, or exact icon and
+vertical spacing replication. Those are not claimed as reproduced.
+Source and generated content column at 1440px is x395, width650; at 390px
+x20, width350. Both first column tops y81 in the tested snapshots; source
+has substantially more content and different toolbar/vertical layout.
+Observed page background and text colors both match white/black. Executed
+source versus reconstructed column geometry is comparable; the inert
+snapshot's font metric is not a claim of exact source typography.
+All 11 generated local verification checks passed, no uncaught browser
+errors or unauthorized outbound requests. The eight named original
+live-URL sites remain 0/8 verified; four independently authored, licensed
+locally rendered alternatives are now tested (TaskFlow, Plyr, CHATZ,
+Editor.js). This is an editor alternative, not a live Notion test.
+
+Reproduction: obtain the exact source commit independently; supply the
+reviewed source directory and a folder containing exactly the files
+listed in `scripts/editorjs-holdout-packages.json`. Its package versions,
+tarball SHA512 values, per-file SHA256 and license files are pinned.
+Use `npm pack @editorjs/PACKAGE@VERSION --ignore-scripts` in a temp
+directory for each manifest entry; verify tarball SHA512 (base64) and
+extract only listed regular files into `reviewed/PACKAGE/package/...`.
+No package install script or source build executes. The benchmark validates
+source/file hashes before rendering. Run:
+
+```sh
+RECON_CHROMIUM_PATH=/path/to/chromium CHROMIUM_PATH=/path/to/chromium \
+  node scripts/benchmark-editorjs-holdout.mjs /tmp/editorjs-source /tmp/editorjs-deps/reviewed
+```
+
+Next independent alternatives: licensed local music player (original
+non-protected samples only), simulated ride workflow, public catalog,
+social feed. Actual arbitrary live URL and model quality still open.
+
+31 Dec 01:01 checkpoint follow-through: setup, lint, production build,
+71/71 unit checks, 22/22 deterministic planner cases, all 39 local browser
+check groups, full production API/dashboard/export regressions (including
+the new standalone editor), npm audit zero known vulnerabilities (runtime
+and dev) passed. Independent CI for the new commit follows the push;
+the prior CHATZ commit's exact CI rerun was green.

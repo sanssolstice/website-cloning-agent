@@ -107,6 +107,14 @@ try {
  assert.equal(docResult.validation.status,"local-checks-passed",JSON.stringify(docResult.validation));
  assert(!JSON.stringify(docResult).includes("PRIVATE_SOURCE_DOCUMENT"));
  console.log("PASS: production snapshot API delivers tested independent local document workspace");
+ const inlineMarkup='<title>Block editor</title><style>main{max-width:650px;margin:0 auto}body{margin:20px}</style><main><h2 contenteditable="true">PRIVATE_INLINE_HEADING</h2><p contenteditable="true">PRIVATE_INLINE_BODY</p><div role="menu"><button role="menuitem">Text</button><button role="menuitem">Heading</button><button role="menuitem">Checklist</button></div></main>';
+ const inlineResponse=await postSnapshot({url:"https://fixture.invalid/block-editor",snapshot:inlineMarkup,permissionConfirmed:true});
+ assert.equal(inlineResponse.status,200);const inlineResult=await inlineResponse.json();
+ assert.deepEqual(inlineResult.spec.workflowOrder,["block-editor"]);assert(inlineResult.spec.extensions.blockEditor);
+ assert.equal(inlineResult.validation.status,"local-checks-passed",JSON.stringify(inlineResult.validation));
+ assert(!JSON.stringify(inlineResult).includes("PRIVATE_INLINE_"));
+ console.log("PASS: production snapshot API delivers standalone editable block toolbox, local JSON and privacy-safe output");
+
 
 
  const boardMarkup='<title>Kanban board</title><main><h1>Kanban board</h1><button>Add New Task</button><section><h2>To Do</h2><article><h3>UNIMPORTED_TASK</h3></article></section><section><h2>In Progress</h2></section><section><h2>Done</h2></section></main>';

@@ -12,6 +12,7 @@ All exports use independent controlled code; stored state belongs to the export.
 | Commerce | Catalog search, category filter, details, quantity, cart, demo order | [Books to Scrape, Linux/Windows](verified-examples.md) | Real prices, inventory, payment, orders |
 | Tasks | Empty local task list, create/complete/delete, filters and bulk actions | [TodoMVC, Linux](verified-examples.md) | Existing tasks, user accounts, original app state |
 | Documents | Nested pages, paragraph/heading/checklist editing, block reorder/delete and local reload | Original browser and production snapshot fixtures | Source page content, database blocks, rich text, collaboration, cloud sync |
+| Standalone block editor | Plaintext heading/text/checklist toolbar, slash insertion, reorder/delete, independent JSON, read-only, local reload | [Pinned official Editor.js example, independently rendered](eight-site-benchmark.md), production snapshot tests | Original documents, rich text, nested list indentation, exact JSON format, other tool types, actual Notion and collaboration |
 | Kanban | Empty board, create/edit/delete, drag/drop and status controls | [Public Kanban demo, Linux](verified-examples.md) | Source cards, team sync, remote data |
 | Analytics | Sample metric totals, date filters, chart, metric search | Browser fixtures (Linux/Windows) | Source metrics, arbitrary chart/formula behavior |
 | Content and linked pages | Search, group filter, local record outlines, pagination and saved labels | [Quotes sandbox and linked tag page, Linux](verified-examples.md) | Quotation/article bodies, unobserved pages, original link actions |
@@ -27,6 +28,8 @@ All exports use independent controlled code; stored state belongs to the export.
 | Portable export | Standalone HTML; editable HTML/CSS/JS ZIP with dependency-free loopback server | [Windows/Linux export checks](verified-examples.md) | Production hosting, authentication and shared persistence |
 
 Latest confirmed historical baseline for these capabilities: [CI run 52511734301](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52511734301), commit `d9af25cd42bcd95d748d01099add807443e5caa7`. Subsequent commits need their own independent CI result. Standard install, unit, browser, API and build regressions run on Windows and Linux; only bookstore is a direct live gate on Windows. The optional isolated renderer is Linux Docker only. macOS has not been independently verified.
+
+Latest already-confirmed independent regression for the prior CHATZ checkpoint: [CI 52782178604](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52782178604), commit `4fc3e72` (all three jobs on exact rerun). Four licensed independent locally rendered alternatives have measured comparisons; none is a live original eight-site pass.
 
 ## Failure behavior
 
