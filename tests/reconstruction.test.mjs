@@ -113,7 +113,7 @@ test("semantic collection records enable independent composable navigation",()=>
  const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
  const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
  assert.equal(spec.profile,"content");
- assert.deepEqual(spec.extensions,{videoPlayer:false,documents:false,faq:false,disclosures:[],sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
+ assert.deepEqual(spec.extensions,{videoPlayer:false,documents:false,chat:false,faq:false,disclosures:[],sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
  assert.equal(spec.content.headings.length,9);
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
@@ -390,7 +390,7 @@ test("single-case model benchmark calls only the selected synthetic fixture",asy
  try{
   const {stdout}=await run(process.execPath,[script,"--provider","--case=converter-guide"],{env,timeout:15000});
   const result=JSON.parse(stdout.trim().split(/\n/).at(-1));
-  assert.equal(result.fixtures,20);assert.equal(result.baselineCapabilitiesCorrect,20);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
+  assert.equal(result.fixtures,21);assert.equal(result.baselineCapabilitiesCorrect,21);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
   assert.match(requests[0].messages[1].content,/Unit converter/);
   await assert.rejects(run(process.execPath,[script,"--provider","--case=unknown"],{env,timeout:15000}));
   const baseline=await run(process.execPath,[script],{env,timeout:15000});
@@ -767,3 +767,5 @@ test("Kanban card controls preserve bounded lane geometry and report unsupported
  const bad=inferSpec({...evidence,boardGeometry:{desktop:{width:20000,gap:16,left:20,mode:"row"},mobile:{width:332,gap:-10,left:20,mode:"scroll"}}});
  assert.deepEqual(bad.boardGeometry,{desktop:null,mobile:null});
 });
+
+test("chat requires explicit composer and channel creation signals, never imports message records",()=>{const e={url:"https://example.test/chat",title:"Chat workspace",headings:["Channels"],controls:["Create channel"],chatComposerCount:1,chatChannelCount:1,chatNav:true,records:[{label:"Synthetic private message"}]};const s=inferSpec(e);assert.equal(s.extensions.chat,true);assert.deepEqual(s.workflowOrder,["chat"]);assert.deepEqual(s.content.records,[]);assert.deepEqual(s.content.headings,[]);assert.equal(inferSpec({...e,chatChannelCount:0}).extensions.chat,false);assert.equal(inferSpec({...e,title:"Login to chat"}).extensions.chat,false);});

@@ -192,3 +192,44 @@ output comparisons (TaskFlow board and Plyr player); real live-URL parity of
 the eight requested sites remains **0/8 verified**. Next independent targets:
 music player, block editor, chat, rides, social, storefront. Prioritize a
 licensed chat or local player and generalize evidence from its real UI.
+
+### Independent chat candidate: CHATZ
+MIT [CHATZ](https://github.com/TheRobotWorx/CHAT) at pinned commit
+`2dae501057045078b146ffda532024769c96d502`: browser-local chat, channels
+and messages, dark two-panel desktop design. Source code was reviewed,
+licensed, and served only in an isolated browser using hash-pinned
+Bootstrap 5.3.0 and Font Awesome Free 6.4.0 files (the remote placeholder
+image is denied). No external service or actual account is used. The
+benchmark uses its local register function with deliberately fake values
+only to enable its actual channel creation UI, never replicating source
+authentication. Source UI creation, message send, channel isolation,
+reload persistence, and search count passed. Initial blank chat is observed
+as inert rendered HTML; no private messages, contact labels, source
+credentials or source scripts are retained by the generated export.
+Disabling the structural chat evidence in a controlled ablation produces
+an unrelated generic collection even when local checks pass, not a chat.
+The generic recognition now requires a clearly labeled message composer,
+adjacent action, visible channel navigation and create-channel affordance.
+Capability is local-only and does not call a model. The generated workspace
+retains bounded synthetic channel/message data, with local filtering and
+no external requests. Source direct messages, identity/profile,
+attachments, member presence, remote delivery and exact icons are not
+reconstructed. Search in the source reports a match count; the output
+filters local messages instead. Both are tested against the same message.
+
+Reproduce using the exact reviewed source files and dependency files
+listed (with SHA256) in `scripts/benchmark-chatz-holdout.mjs`. Extract
+only those files from bootstrap@5.3.0 and @fortawesome/fontawesome-free@6.4.0
+npm packages; supply directories as arguments. No model or real website
+network calls are made. This is an independent licensed local source,
+not Discord or a live Discord URL test.
+
+Measured desktop chat pane: x=260px, width=1180px at 1440px viewport;
+source and clone match. At 390px both have x=0, width=390px, side navigation
+initially hidden. Both main #36393f and side #2c2f33 opaque colors match.
+The output has a different sidebar implementation, forms, iconography and
+message spacing; not pixel parity. All 11 generated standalone browser
+checks passed. Three independent licensed locally rendered alternatives
+now compared: TaskFlow, Plyr, CHATZ. Original eight live-URL parity remains
+0/8 verified. Next target: independently authored block editor or music
+player, with original/non-protected sample assets only.

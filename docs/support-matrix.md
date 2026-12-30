@@ -63,3 +63,9 @@ browser support). See the pinned Plyr component comparison in
 [eight-site benchmark](eight-site-benchmark.md), including exact measured
 player rectangles and actual source/output functional checks. This is
 licensed independent component evidence, not live YouTube parity.
+
+- Local channel chat (observed composer + create-channel navigation):
+  independent channel creation, local message send/search, channel
+  isolation and bounded reload persistence. No source users/messages,
+  direct messages, credentials, attachments, presence or network delivery.
+  CHATZ is the independent licensed comparison target, not Discord.
