@@ -425,3 +425,20 @@ assert(nestedEvidence.interfaceLimits.selectionControls>=2);
 assert.equal(nestedEvidence.interfaceLimits.unmappedDisclosures,2);
 assert(nestedResult.spec.interfaceLimits.some(x=>x.id==="unmappedDisclosures"&&x.count===2));
 console.log("PASS: nested unsupported widgets, collapsed panels and aria-hidden content cannot enter generic evidence or exports; unmapped disclosure controls counted");
+
+// Source-first landing regression: a realistic storefront with header/footer CSS
+// ahead of page CSS, wide hero, short CTA labels and actual product families.
+const landingHtml=`<!doctype html><html><head><title>Northstar Store</title><link rel="stylesheet" href="/header.css"><link rel="stylesheet" href="/footer.css"><link rel="stylesheet" href="/page.css"></head><body><nav><a href="/store">Store</a><a href="/phones">Phones</a><a href="/tablets">Tablets</a><a href="/support">Support</a><a hidden href="/secret">HIDDEN_NAV_SENTINEL</a></nav><main><section><h2>Northstar Phone</h2><p>Designed for everyday use.</p><a href="/phones">Learn more</a><a href="/shop-phone">Shop phone</a><figure aria-label="Device media"></figure></section><section><h2>Northstar Tablet</h2><p>Room for your ideas.</p><a href="/tablets">Learn more</a><a href="/shop-tablet">Buy tablet</a></section></main></body></html>`;
+const pageCss='body{margin:0;font-family:Arial,sans-serif}nav{display:flex;justify-content:center;gap:30px;height:50px}main section{height:600px;background:#f4f4f7;text-align:center;padding:40px}h2{font-size:56px;font-weight:600;margin:0}a{display:inline-block;padding:12px}figure{height:200px;background:#ddd}';
+const landingCapture=await observeHtml(landingHtml,"https://owned.example/",async url=>url.endsWith("/page.css")?pageCss:"");
+assert.equal(landingCapture.stylesheets.observed,3);
+assert.deepEqual(landingCapture.landing.navigation,["Store","Phones","Tablets","Support"]);
+assert.deepEqual(landingCapture.landing.blocks.map(b=>b.title),["Northstar Phone","Northstar Tablet"]);
+assert.equal(landingCapture.landing.blocks[0].fontSize,56);assert.equal(landingCapture.landing.blocks[0].align,"center");
+const landingExport=renderStandalone(landingCapture);
+assert.equal(landingExport.spec.profile,"commerce");
+assert.deepEqual(landingExport.spec.content.records.map(r=>r.label),["Northstar Phone","Northstar Tablet"]);
+assert(!landingExport.html.includes("HIDDEN_NAV_SENTINEL"));
+const landingReport=await verifyStandalone(landingExport);
+assert.equal(landingReport.status,"local-checks-passed");assert(landingReport.checks.find(x=>x.name==="Source landing hierarchy and order")?.passed);
+console.log("PASS: source-first storefront, third stylesheet, real navigation and hero labels, source product families, source hierarchy, mobile and cart");
