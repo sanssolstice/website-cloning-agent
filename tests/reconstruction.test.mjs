@@ -390,7 +390,7 @@ test("single-case model benchmark calls only the selected synthetic fixture",asy
  try{
   const {stdout}=await run(process.execPath,[script,"--provider","--case=converter-guide"],{env,timeout:15000});
   const result=JSON.parse(stdout.trim().split(/\n/).at(-1));
-  assert.equal(result.fixtures,19);assert.equal(result.baselineCapabilitiesCorrect,19);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
+  assert.equal(result.fixtures,20);assert.equal(result.baselineCapabilitiesCorrect,20);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
   assert.match(requests[0].messages[1].content,/Unit converter/);
   await assert.rejects(run(process.execPath,[script,"--provider","--case=unknown"],{env,timeout:15000}));
   const baseline=await run(process.execPath,[script],{env,timeout:15000});
@@ -720,6 +720,16 @@ test("native video UI requires structural evidence and uses only original silent
   assert(!result.html.includes("https://source.example/protected.webm"));
   assert(result.html.includes("Silent original test patterns"));
   assert(result.html.includes("media-src blob:"));
+});
+test("custom video player requires visible video and seek evidence, bounded geometry",()=>{
+ const e={url:"https://example.com/",title:"Video player",headings:["Video player"],visibleVideoCount:1,videoSeekCount:1,controls:["Play","Mute","Settings"],videoGeometry:{desktop:{width:960,height:null,left:240,top:71,viewport:1440},mobile:{width:358,height:null,left:16,top:71,viewport:390}}};
+ const spec=inferSpec(e);assert(spec.extensions.videoPlayer);assert(spec.focusedVideo);assert.deepEqual(spec.workflowOrder,["video"]);
+ assert(!inferSpec({...e,visibleVideoCount:0}).extensions.videoPlayer);
+ assert(!inferSpec({...e,videoSeekCount:0}).extensions.videoPlayer);
+ assert(!inferSpec({...e,controls:["Settings","Mute"]}).extensions.videoPlayer);
+ assert(!inferSpec({...e,videoGeometry:{desktop:{...e.videoGeometry.desktop,left:-1},mobile:e.videoGeometry.mobile}}).focusedVideo);
+ assert(inferSpec({...e,headings:["Video player","Browse videos","New uploads"]}).workflowOrder.includes("collection"));
+ const output=renderStandalone(e);assert(output.html.includes("Independent playable sample"));assert(output.html.includes("media-src blob:"));
 });
 test("root policy transport accepts bounded plain text and denies HTML or access restriction",async()=>{
   const {requestPinnedResource}=await import("../lib/reconstruction/capture.mjs");

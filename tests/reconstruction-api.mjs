@@ -97,6 +97,10 @@ try {
  assert(videoResult.validation.checks.some(x=>x.name==="Actual offline silent video playback"&&x.passed));
  assert(!JSON.stringify(videoResult).includes("media.invalid"));
  console.log("PASS: production snapshot API emits verified offline playable video without source media");
+ const customVideo=await postSnapshot({url:"https://fixture.invalid/custom-video",snapshot:'<title>Video player</title><style>body{margin:0}main{max-width:960px;margin:0 auto;padding:16px}video{display:block;width:100%;aspect-ratio:16/9}</style><main><h1>Video player</h1><video src="https://media.invalid/protected.webm"></video><button>Play</button><button>Mute</button><input aria-label="Seek" type="range"></main>',permissionConfirmed:true});
+ assert.equal(customVideo.status,200);const localVideo=await customVideo.json();assert(localVideo.spec.focusedVideo);assert.deepEqual(localVideo.spec.workflowOrder,["video"]);assert.equal(localVideo.validation.status,"local-checks-passed",JSON.stringify(localVideo.validation));assert(localVideo.validation.checks.some(x=>x.name==="Video timeline keyboard seek"&&x.passed));assert(!JSON.stringify(localVideo).includes("media.invalid"));
+ console.log("PASS: custom video player recognized from a media element and real visible seek/control evidence; focused playback and source media exclusion");
+
  const docResponse=await postSnapshot({url:"https://fixture.invalid/documents",snapshot:'<title>Document editor</title><main><h1>Document editor</h1><button>New page</button><button>Add block</button><div contenteditable="true">PRIVATE_SOURCE_DOCUMENT</div></main>',permissionConfirmed:true});
  assert.equal(docResponse.status,200);const docResult=await docResponse.json();
  assert.deepEqual(docResult.spec.workflowOrder,["documents"]);

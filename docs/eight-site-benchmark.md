@@ -127,3 +127,68 @@ no external source file is committed to this project.
 practice storefront. A separate root-only direct capture attempted on the
 same date failed with DNS EAI_AGAIN before HTTP. No alternate identity or
 network workaround was attempted and no source comparison ran.
+
+## Second independent alternative: Plyr (2026-12-30 17:01 IST)
+
+Video/YouTube-like family. [Plyr](https://github.com/sampotts/plyr), MIT,
+published package `plyr@3.7.8` (npm integrity
+`sha512-yG/EHDobwbB/uP+4Bm6eUpJ93f8xxHjjk2dYcD1Oqpe1EcuQl5tzzw9Oq+uVAzd2lkM11qZfydSiyIpiB8pgdA==`).
+The initially shortlisted JPROJECT-1 documentation repository at
+`e54dd07b1b9cabe635efe96d7a3a1ae6c95ef987` had no player implementation at
+the indicated filenames, so it was not counted as a runnable benchmark.
+Plyr's independently authored player implementation is exercised using its
+documented HTML5 initialization, not its full live website. The neutral
+wrapper contains original silent synthetic video and original captions;
+no source video, music, protected assets, external icon/CDN requests, or
+third-party account was used. The reviewed build's local JS/CSS/SVG icon
+files and MIT license are pinned by SHA256 in the harness; none are copied
+into the reconstruction export or committed here.
+
+Initial baseline `4bb329e` observed actual custom Play, Mute, Enable captions,
+Settings and Enter fullscreen controls, but native controls had been
+removed by the independently running player. It inferred a generic content
+collection and produced **no video at all**, even though local checks
+reported passing. The repair detects an actual visible video plus a visible
+labeled seek slider and playback controls, without site-specific classes
+or domains. It captures numeric geometry rather than source CSS and uses
+a focused player instead of a generic collection when evidence indicates a
+centered standalone player. Media's intrinsic height is unknown during inert
+observation; a 16:9 original sample is used, not imported source media.
+
+| Browser viewport | Independent source video (x, y, width, height) | Generated real player |
+| --- | --- | --- |
+| 1440x900 | 240, 71, 960, 540 | 240, 71, 960, 540 |
+| 390x844 | 16, 71, 358, 201 | 16, 71, 358, 201 |
+
+The generated player rectangle matched within 2px for all four dimensions;
+background #111827 and 16/32px body/heading matched. These are measured
+rectangle and typography comparisons, not pixel parity: source overlays,
+icons and settings menu styling differ, and accent text is intentionally
+changed for readable contrast. Height agreement comes from the two original
+16:9 sample media instances, not an observed source intrinsic ratio.
+
+Actual independently executed source and generated UI both passed play/pause,
+seek slider, mute/unmute, volume slider, 1.5x speed, original local captions,
+and fullscreen enter/exit in Chromium. Generated loop on/off and generic
+queue, search and saving also passed; source loop and source playlists were
+not independently verified. No external requests or uncaught errors were
+observed. Source native-video quality selection, adaptive streams, PiP,
+timeline hover thumbnails, keyboard shortcuts beyond basic controls, and
+full YouTube watch/feed/channel functionality remain unverified or absent.
+No model call was made for this benchmark.
+
+Reproduce from a separately reviewed package (extract only the listed files;
+package has no audio/video media files):
+```sh
+npm pack plyr@3.7.8 --ignore-scripts
+mkdir -p /tmp/plyr-holdout
+tar -xzf plyr-3.7.8.tgz -C /tmp/plyr-holdout package/LICENSE.md package/dist/plyr.js package/dist/plyr.css package/dist/plyr.svg
+npm ci
+npx playwright install chromium
+node scripts/benchmark-plyr-holdout.mjs /tmp/plyr-holdout/package
+```
+Two independent locally rendered alternatives now have functional source vs
+output comparisons (TaskFlow board and Plyr player); real live-URL parity of
+the eight requested sites remains **0/8 verified**. Next independent targets:
+music player, block editor, chat, rides, social, storefront. Prioritize a
+licensed chat or local player and generalize evidence from its real UI.
