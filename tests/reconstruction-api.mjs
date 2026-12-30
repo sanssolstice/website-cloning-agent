@@ -52,6 +52,10 @@ try {
  assert.equal(recovery.status,400);assert.match(await recovery.text(),/Private or special-use/);
  console.log("PASS: query/fragment rejection, incomplete body deadline, next request recovery");
  // The snapshot path has an explicit opt-in, bounded body and no source fetch.
+ for(const consent of [{licensedImagesConfirmed:false},{licensedImagesConfirmed:true,isolatedInlineConfirmed:true}]){
+   const rejected=await fetch(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:"https://fixture.invalid/",...consent})});
+   assert.equal(rejected.status,400);
+ }
  const snapshotURL="https://does-not-exist.invalid/library";
  const snapHTML='<title>Rendered library</title><style>body{background:#f0f3f5}article{background:#223344;color:#fff}</style><main><h1>Public library</h1><article><h2>Alpha</h2></article><article><h2>Beta</h2></article><article><h2>Gamma</h2></article><fieldset><legend>Reading checklist</legend><label><input type="checkbox" checked value="PRIVATE_PRESET">Read introduction</label><label><input type="checkbox">Review index</label></fieldset><form><input type="file"><input type="password" value="PRIVATE_FORM_VALUE"><select><option>PRIVATE_API_OPTION_SENTINEL</option></select><input type="range" value="83"></form></main><script>document.title="INJECTED";</script><img src="https://does-not-exist.invalid/pixel" alt="Demo">';
  const postSnapshot=(body)=>fetch(base+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json","X-Recon-Input":"snapshot"},body:JSON.stringify(body)});

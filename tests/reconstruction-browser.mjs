@@ -442,3 +442,51 @@ assert(!landingExport.html.includes("HIDDEN_NAV_SENTINEL"));
 const landingReport=await verifyStandalone(landingExport);
 assert.equal(landingReport.status,"local-checks-passed");assert(landingReport.checks.find(x=>x.name==="Source landing hierarchy and order")?.passed);
 console.log("PASS: source-first storefront, third stylesheet, real navigation and hero labels, source product families, source hierarchy, mobile and cart");
+
+// Original synthetic raster fixture: exercise capture -> trusted re-encode ->
+// standalone + editable output. No real website asset or provider is involved.
+const imageBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+let ownedPng,ownedJpeg;
+try{
+ const p=await imageBrowser.newPage();
+ [ownedPng,ownedJpeg]=await p.evaluate(()=>{const c=document.createElement("canvas");c.width=320;c.height=180;const ctx=c.getContext("2d");ctx.fillStyle="#1559bd";ctx.fillRect(0,0,320,180);ctx.fillStyle="#ffc63e";ctx.fillRect(60,35,200,110);return [c.toDataURL("image/png"),c.toDataURL("image/jpeg")];});
+}finally{await imageBrowser.close();}
+const originalImage=Buffer.from(ownedPng.split(",")[1],"base64"),originalJpeg=Buffer.from(ownedJpeg.split(",")[1],"base64");
+const rasterMarkup=landingHtml.replace('<figure aria-label="Device media"></figure>','<img hidden width="320" height="180" src="/assets/hidden.png"><img width="320" height="180" src="/assets/hero.png" alt="Owned phone mockup">').replace('Buy tablet</a></section>','Buy tablet</a><figure class="tablet-media"></figure></section>');
+const rasterCSS=pageCss+' .tablet-media{width:320px;height:180px;background-image:url(./assets/tablet.jpg)}';
+const rasterLoader=async url=>url.endsWith("/page.css")?rasterCSS:"";
+let requested=[];
+const noPermission=await observeHtml(rasterMarkup,"https://owned.example/",rasterLoader);
+assert.equal(noPermission.rasterCount,0);assert(!renderStandalone(noPermission).html.includes(ownedPng));
+const permissioned=await observeHtml(rasterMarkup,"https://owned.example/",rasterLoader,false,async url=>{
+ requested.push(url);return url.endsWith(".jpg")?{bytes:originalJpeg,type:"image/jpeg"}:{bytes:originalImage,type:"image/png"};
+});
+assert.deepEqual(requested,["https://owned.example/assets/hero.png","https://owned.example/assets/tablet.jpg"]);
+assert.equal(permissioned.rasterCount,2);
+const renderedImages=renderStandalone(permissioned);
+assert.equal(renderedImages.spec.landing.blocks.filter(b=>b.raster).length,2);
+assert(renderedImages.projectFiles["data.js"].includes("data:image/png;base64,"));
+assert(renderedImages.projectFiles["index.html"].includes("img-src data:"));
+assert(!renderedImages.html.includes("https://owned.example/assets/hero.png"));
+const permissionReport=await verifyStandalone(renderedImages);
+assert.equal(permissionReport.status,"local-checks-passed",JSON.stringify(permissionReport));
+assert(permissionReport.checks.find(c=>c.name==="Permissioned hero images decode locally")?.passed);
+const rasterBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const c=await rasterBrowser.newContext({offline:true}),p=await c.newPage();
+ await c.route("**/*",r=>{throw Error("Unexpected URL "+r.request().url());});
+ await p.setContent(renderedImages.html);
+ const pixels=await p.locator(".source-raster").first().evaluate(async img=>{
+   await img.decode();const canvas=document.createElement("canvas");canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+   const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);return [Array.from(ctx.getImageData(10,10,1,1).data),Array.from(ctx.getImageData(100,80,1,1).data)];
+ });
+ assert.deepEqual(pixels,[[21,89,189,255],[255,198,62,255]]);
+}finally{await rasterBrowser.close();}
+
+const {modelEvidence}=await import("../lib/reconstruction/model.mjs");
+assert(!JSON.stringify(modelEvidence(permissioned)).includes("data:image"));
+const blockedRaster=await observeHtml(rasterMarkup.replace("/assets/hero.png","https://outside.example/hero.png"),"https://owned.example/",rasterLoader,false,async url=>{
+ assert.equal(url,"https://owned.example/assets/tablet.jpg");return {bytes:originalImage,type:"image/jpeg"};
+});
+assert.equal(blockedRaster.rasterCount,0);assert(!renderStandalone(blockedRaster).html.includes("data:image/png;base64,"));
+console.log("PASS: opted-in owned PNG/JPEG hero images, no default fetch, hidden/cross-origin refusal, byte/type validation, offline standalone and editable data, no model asset disclosure");

@@ -24,13 +24,13 @@ export async function POST(request: Request) {
   if(!/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?$/i.test(host))return NextResponse.json({error:"Use the local loopback address to access the reconstruction agent."},{status:403});
   const origin=request.headers.get("origin");
   if(origin&&origin!==actual.protocol+"//"+host)return NextResponse.json({error:"Cross-origin requests are not allowed."},{status:403});
-  let url:string, snapshot:string|undefined, dynamicRequested=false,bundlesRequested=false;
+  let url:string, snapshot:string|undefined, dynamicRequested=false,bundlesRequested=false,licensedImagesConfirmed=false;
   const snapshotMode=request.headers.get("x-recon-input")==="snapshot";
   if(reading>=MAX_BODY_READERS)return NextResponse.json({error:"Request capacity reached. Try again shortly."},{status:429,headers:{"Retry-After":"5"}});
   reading++;
   try {
     const body=await readJsonBody(request,snapshotMode?MAX_SNAPSHOT_REQUEST:MAX_REQUEST);
-    if(!body||typeof body.url!=="string"||body.url.length>2048||Object.keys(body).some(k=>!(snapshotMode?["url","snapshot","permissionConfirmed"]:["url","isolatedInlineConfirmed","isolatedScriptsConfirmed"]).includes(k)))throw Error("Enter a valid public URL.");
+    if(!body||typeof body.url!=="string"||body.url.length>2048||Object.keys(body).some(k=>!(snapshotMode?["url","snapshot","permissionConfirmed"]:["url","isolatedInlineConfirmed","isolatedScriptsConfirmed","licensedImagesConfirmed"]).includes(k)))throw Error("Enter a valid public URL.");
     url=body.url;
     if(!snapshotMode&&Object.hasOwn(body,"isolatedInlineConfirmed")){
       if(body.isolatedInlineConfirmed!==true)throw Error("Invalid rendering consent.");
@@ -39,6 +39,10 @@ export async function POST(request: Request) {
     if(!snapshotMode&&Object.hasOwn(body,"isolatedScriptsConfirmed")){
       if(body.isolatedScriptsConfirmed!==true||!dynamicRequested)throw Error("Invalid script resource consent.");
       bundlesRequested=true;
+    }
+    if(!snapshotMode&&Object.hasOwn(body,"licensedImagesConfirmed")){
+      if(body.licensedImagesConfirmed!==true||dynamicRequested)throw Error("Invalid image reproduction consent.");
+      licensedImagesConfirmed=true;
     }
     if(snapshotMode){
       if(body.permissionConfirmed!==true||typeof body.snapshot!=="string"||!body.snapshot.trim()||Buffer.byteLength(body.snapshot,"utf8")>MAX_SNAPSHOT_BYTES)throw Error("Invalid snapshot.");
@@ -53,7 +57,7 @@ export async function POST(request: Request) {
   if(active>=2||jobs.length>=MAX_JOBS)return NextResponse.json({error:"Reconstruction capacity reached. Try again later."},{status:429,headers:{"Retry-After":"60"}});
   active++;jobs.push(now);
   try {
-    const evidence=snapshot!==undefined?await captureRenderedSnapshot(url,snapshot):await capturePublicWebsite(url,{dynamicRequested,dynamicEnabled:process.env.RECON_DYNAMIC_ENABLED==="1",bundlesRequested});
+    const evidence=snapshot!==undefined?await captureRenderedSnapshot(url,snapshot):await capturePublicWebsite(url,{dynamicRequested,dynamicEnabled:process.env.RECON_DYNAMIC_ENABLED==="1",bundlesRequested,licensedImagesConfirmed});
     const plan=await planReconstruction(evidence,snapshot!==undefined||dynamicRequested?{env:{NODE_ENV:process.env.NODE_ENV,RECON_MODEL_ENABLED:"0"}}:undefined);
     const result=renderStandalone(evidence, plan);
     const validation=await verifyStandalone(result);

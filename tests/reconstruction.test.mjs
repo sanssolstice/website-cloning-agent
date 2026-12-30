@@ -652,3 +652,36 @@ test("unmapped selection and range controls retain only bounded category counts"
   assert(!JSON.stringify(spec).includes("PRIVATE_OPTION"));
   assert.equal(inferSpec({url:"https://fixture.invalid",interfaceLimits:{selectionControls:-1,rangeControls:81}}).interfaceLimits.length,0);
 });
+
+import {rasterType,rasterData,MAX_RASTER_BYTES} from "../lib/reconstruction/raster.mjs";
+import {safeRaster} from "../lib/reconstruction/capture.mjs";
+test("permissioned raster paths and byte limits",()=>{
+ const root="https://owned.example/gallery";
+ assert.equal(safeRaster("/assets/hero.png",root),"https://owned.example/assets/hero.png");
+ for(const target of ["https://other.example/hero.png","/assets/hero.png?token=abc","/assets/hero.png#x","/private/photo.jpg","/users/photo.jpg","/assets/v.svg","/assets/music.mp3","/assets/%68ero.png","http://127.0.0.1/hero.png"])assert.equal(safeRaster(target,root),null,target);
+ assert.equal(rasterType(Buffer.alloc(MAX_RASTER_BYTES+1)),null);
+ assert.equal(rasterType(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'></svg>")),null);
+ const tiny=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X6cQAAAAASUVORK5CYII=","base64");
+ assert.equal(rasterType(tiny)?.width,1);
+ const large=Buffer.from(tiny);large.writeUInt32BE(10000,16);assert.equal(rasterType(large),null);
+ assert.equal(rasterData("data:image/jpeg;base64,"+tiny.toString("base64")),null);
+ assert.equal(rasterData("data:image/png;base64,"+tiny.toString("base64")),"data:image/png;base64,"+tiny.toString("base64"));
+});
+
+test("raster transport returns only bounded JPEG or PNG bytes; rejects redirects and oversized data",async()=>{
+ const payload=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X6cQAAAAASUVORK5CYII=","base64");
+ const server=createServer((req,res)=>{
+   assert.equal(req.headers.accept,"image/png,image/jpeg");
+   if(req.url==="/redirect"){res.writeHead(302,{location:"/other.png"}).end();return;}
+   if(req.url==="/wrong"){res.writeHead(200,{"Content-Type":"image/svg+xml"}).end("<svg/>");return;}
+   res.writeHead(200,{"Content-Type":"image/png"}).end(req.url==="/large"?Buffer.alloc(MAX_RASTER_BYTES+1):payload);
+ });
+ await new Promise(r=>server.listen(0,"127.0.0.1",r));
+ const request=path=>requestPinnedResource(new URL("http://127.0.0.1:"+server.address().port+path),"127.0.0.1","raster",AbortSignal.timeout(2000));
+ try{
+   const good=await request("/image.png");assert.deepEqual(good.bytes,payload);assert.equal(good.type,"image/png");assert.equal(good.html,undefined);
+   await assert.rejects(request("/redirect"),/Image redirects are not allowed/);
+   await assert.rejects(request("/wrong"),/Source did not return accessible HTML/);
+   await assert.rejects(request("/large"),/Source resource exceeds size limit/);
+ }finally{await new Promise(r=>server.close(r));}
+});
