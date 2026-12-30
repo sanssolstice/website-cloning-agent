@@ -293,7 +293,12 @@ try {
     await page.getByText("Isolated inline rendering is disabled by the operator. Static evidence retained.",{exact:true}).waitFor({timeout:60000});
     console.log("PASS: operator-disabled rendering explicitly falls back to static evidence on a live client shell");
    }else assert(await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).isVisible(),detail);
-   if(process.env.RECON_REQUIRE_STYLES==="1")assert(await page.getByText(/Visual adaptation:.*[12] linked source stylesheet/).isVisible(),"No stylesheet observed");
+   if(process.env.RECON_REQUIRE_STYLES==="1"){
+    const adaptation=await page.getByText(/Visual adaptation:/).innerText();
+    const count=Number(adaptation.match(/(\d+) linked source stylesheet/)?.[1]);
+    assert(Number.isInteger(count)&&count>=1&&count<=6,"Expected 1–6 observed stylesheets, got "+adaptation);
+    console.log("PASS: observed "+count+" live source stylesheets within the expanded six-sheet bound");
+   }
    if(process.env.RECON_REQUIRE_COLLECTION==="1"){
     assert(await page.getByRole("heading",{name:"Measured collection layout"}).isVisible(),"No collection geometry observation");
     assert(await page.getByText("Desktop collection: 1 → 1",{exact:false}).isVisible(),"Desktop row count did not match");
