@@ -9,7 +9,8 @@ import {renderStandalone} from "../lib/reconstruction/runtime.mjs";
 import {verifyStandalone} from "../lib/reconstruction/verify.mjs";
 const cases=[
  {name:"combobox",url:"https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/",id:"selectionControls",label:"Source selection menus, listboxes or radio controls"},
- {name:"slider",url:"https://www.w3.org/WAI/ARIA/apg/patterns/slider/examples/slider-rating/",id:"rangeControls",label:"Source range or numeric controls"}
+ {name:"slider",url:"https://www.w3.org/WAI/ARIA/apg/patterns/slider/examples/slider-rating/",id:"rangeControls",label:"Source range or numeric controls"},
+ {name:"accordion",url:"https://www.w3.org/WAI/ARIA/apg/patterns/accordion/examples/accordion/",id:"unmappedDisclosures",label:"Source disclosure or accordion controls"}
 ];
 const fixtureDir=process.env.RECON_HOLDOUT_HTML_DIR;
 for(const c of cases){

@@ -398,3 +398,30 @@ for(const marker of ["PRIVATE_VALUE_SENTINEL","PRIVATE_OPTION_SENTINEL","PRIVATE
  assert(!JSON.stringify(unsupportedResult).includes(marker),marker+" leaked into local export");
 }
 console.log("PASS: selection and range controls are counted without option labels, values, current state or hidden controls");
+
+// Independent adversarial markup: an unsupported widget may have visible
+// geometry when its source CSS or scripts are missing. Never copy its nested
+// records, headings, links, images, hidden panels or field content.
+const nestedWidgetHtml=`<title>Public guide</title><main><h1>Public guide <span aria-hidden="true">PRIVATE_HIDDEN_INLINE</span></h1>
+<section><h2>Public topic</h2><button>View topic</button></section>
+<div role="combobox" aria-expanded="false" aria-controls="popup" tabindex="0"><h2>PRIVATE_COMBO_HEADING</h2></div>
+<section id="popup"><article><h3>PRIVATE_POPUP_RECORD</h3><a href="/docs/PRIVATE_POPUP_ROUTE">PRIVATE_POPUP_LINK</a><img src="/PRIVATE_POPUP_IMAGE" alt="PRIVATE_POPUP_ALT"></article></section>
+<div role="listbox" aria-label="PRIVATE_WIDGET_LABEL" style="display:block"><article><h3>PRIVATE_LIST_RECORD</h3><button>PRIVATE_LIST_BUTTON</button></article></div>
+<section aria-hidden="true"><h2>PRIVATE_ARIA_HEADING</h2><a href="/docs/PRIVATE_ARIA_ROUTE">Hidden</a></section>
+<div contenteditable="true"><h2>PRIVATE_EDITOR_TEXT</h2></div>
+<button aria-expanded="false" aria-controls="closed-panel">Show section</button><section id="closed-panel"><h2>PRIVATE_CLOSED_PANEL</h2></section>
+<details><summary>Read more</summary><h2>PRIVATE_DETAILS_BODY</h2></details>
+<button>Public action <span role="option">PRIVATE_INLINE_OPTION</span></button>
+<h2>Public heading <select><option>PRIVATE_INLINE_SELECT</option></select></h2></main>`;
+const nestedEvidence=await observeHtml(nestedWidgetHtml,"https://fixture.invalid/guide");
+const nestedResult=renderStandalone(nestedEvidence);
+assert(!JSON.stringify(nestedEvidence).includes("PRIVATE_"),"Hidden or unsupported widget content entered evidence");
+assert(!JSON.stringify(nestedResult).includes("PRIVATE_"),"Hidden or unsupported widget content entered export");
+assert(nestedEvidence.headings.includes("Public guide"));
+assert(nestedEvidence.headings.includes("Public heading"));
+assert(nestedEvidence.controls.includes("Public action"));
+assert(nestedEvidence.controls.includes("Show section"));
+assert(nestedEvidence.interfaceLimits.selectionControls>=2);
+assert.equal(nestedEvidence.interfaceLimits.unmappedDisclosures,2);
+assert(nestedResult.spec.interfaceLimits.some(x=>x.id==="unmappedDisclosures"&&x.count===2));
+console.log("PASS: nested unsupported widgets, collapsed panels and aria-hidden content cannot enter generic evidence or exports; unmapped disclosure controls counted");

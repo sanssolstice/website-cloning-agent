@@ -38,3 +38,11 @@ Latest confirmed historical baseline for these capabilities: [CI run 52511734301
 - The app is loopback-only and lacks production authentication, tenant isolation and hardened deployment controls. Do not expose it publicly.
 
 Start with [verified examples](verified-examples.md), read [release gates](beta-release-checklist.md), and use [troubleshooting](../README.md) when a source fails. Report unsupported or partially supported features as such, not as a successful full clone.
+
+### December 30 privacy and coverage checkpoint
+
+The exact previous checkpoint [727d041](https://github.com/sanssolstice/website-cloning-agent/commit/727d04178c5b6d5da919a630ed9e33f91afd0f33) independently passed [CI 52639600469](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52639600469), all three jobs (Linux regression, isolated renderer, Windows portability). The real local model pilot still failed its strict provider-only criterion; see the separate benchmark.
+
+A new original adversarial HTML test identified 15 sentinel strings in the old static evidence, from nested unsupported widgets, collapsed content and semantically hidden markup. The static observer now excludes those descendants from generic headings, controls, labels, links, images and records, and sanitizes nested text traversal. The updated fixture contains zero of the sentinels in evidence or exports. This is a specific regression, not an exhaustive sensitive-data detector. Only use permitted public sources.
+
+Unmapped disclosure and accordion controls count as unsupported. The [W3C accordion form example](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/examples/accordion/) was tested using downloaded public HTML (four page-level unmapped disclosure targets); exported local checks and offline mobile limitation reporting pass. The cloud shell's direct DNS lookup failed, so this is not a direct-URL result; the independent CI workflow now includes the direct URL test. Original accordion form behavior, inputs and validation are not reconstructed.

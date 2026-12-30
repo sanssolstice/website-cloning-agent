@@ -45,3 +45,5 @@ This is historical evidence, not a substitute for CI on a subsequent commit.
   support is claimed.
 
 [Acceptance checklist](beta-release-checklist.md) · [Security policy](../SECURITY.md)
+
+December 30: exact [CI 52639600469](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52639600469) passed for 727d041. Subsequent privacy regression reproduces hidden/unsupported nested source evidence leakage on synthetic input and fixes it. The new accordion-form holdout reports unmapped disclosures, not functional parity. No source private form data, source scripts, or protected assets are needed for this check. See the updated support matrix for separate evidence levels.
