@@ -486,6 +486,7 @@ test("Kanban requires visible status lanes and task creation evidence",()=>{
  const e={url:"https://example.com/board",title:"Kanban Board",headings:["My board","To Do","In Progress","Done"],controls:["+ Add New Task"]};
  const spec=inferSpec(e);assert.equal(spec.profile,"workspace");assert(spec.extensions.kanban);assert.equal(spec.extensions.taskList,false);
  assert.equal(inferSpec({...e,controls:[]}).extensions.kanban,false);
+ assert(inferSpec({...e,controls:["+ Add card"]}).extensions.kanban);
  assert.equal(inferSpec({...e,headings:["My board","To Do","Done"]}).extensions.kanban,false);
  assert.equal(inferSpec({...e,title:"Generic dashboard",headings:["To Do","In Progress","Done"]}).extensions.kanban,false);
  assert.equal(inferSpec(e,{profile:"content",layout:"list"}).profile,"workspace");
@@ -747,4 +748,12 @@ test("document workspace requires visible editor plus explicit page and block ac
  let calls=0;const plan=await planReconstruction(e,{env:{RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock"},fetchImpl:async()=>{calls++;throw Error("unexpected");}});
  assert.equal(calls,0);assert.deepEqual(plan.workflowOrder,["documents"]);
  assert(renderStandalone(e).html.includes("Local document workspace"));
+});
+
+test("Kanban card controls preserve bounded lane geometry and report unsupported board actions",()=>{
+ const evidence={url:"https://example.com/board",title:"Kanban board",headings:["To Do","In Progress","Done"],controls:["+ Add card","Add column","New board","Undo","Redo","Import","Export"],boardGeometry:{desktop:{width:300,gap:16,left:20,mode:"row"},mobile:{width:332,gap:16,left:20,mode:"scroll"}}};
+ const spec=inferSpec(evidence);assert(spec.extensions.kanban);assert.deepEqual(spec.boardGeometry,evidence.boardGeometry);
+ assert(spec.interfaceLimits.some(x=>x.id==="boardManagement"&&x.count===6));
+ const bad=inferSpec({...evidence,boardGeometry:{desktop:{width:20000,gap:16,left:20,mode:"row"},mobile:{width:332,gap:-10,left:20,mode:"scroll"}}});
+ assert.deepEqual(bad.boardGeometry,{desktop:null,mobile:null});
 });

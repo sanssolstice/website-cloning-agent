@@ -70,3 +70,60 @@ actual public evidence and external-private service coverage separate.
 ### Document workspace checkpoint (December 30)
 
 The previous video/benchmark commit passed independent [CI 52695814579](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52695814579). An original document-editor fixture supplies a visible editable main region and explicit page/block controls; editor contents are excluded, and an independent workspace starts empty. Nested pages and editable typed blocks are local only. Preview edits are temporary; standalone/loopback exports persist per browser origin. No Notion homepage or workspace was recovered; source parity remains 0/8.
+
+## Independent analogous applications (2026-12-30)
+
+User requested independent alternatives when originals deny access. The first
+actual holdout is [TaskFlow](https://github.com/mooceanstudio/taskflow-kanban),
+MIT-licensed source [commit 1fc15cb](https://github.com/mooceanstudio/taskflow-kanban/commit/1fc15cb0ba263c207ce70e95ba14919ba6dd8fe3),
+a separately authored Trello-like Kanban app with light/dark themes, multiple
+boards and richer cards. We reviewed its dependency-free source and ran it in
+a clean browser, serving only pinned known files through local browser routes
+and blocking all other requests. We rendered its actual DOM, supplied a
+permissioned inert snapshot with its reviewed stylesheet only for observation,
+then generated an independent application. This is not a live website URL
+test, and the original app's code is not included in the generated app.
+
+| Measurement / interaction | Source | Before change | After change |
+| --- | --- | --- | --- |
+| Desktop lane left positions (1440px) | 20, 336, 652 | No lanes | 20, 336, 652 |
+| Desktop lane width | 300px | No lanes | 300px |
+| Mobile lane left positions (390px) | 20, 368, 715 | No lanes | 20, 368, 716 |
+| Mobile lane width | 332px | No lanes | 332px |
+| Mobile horizontal board scroll | Yes; document width 390px | Generic stacked tasks | Yes; document width 390px |
+| Background | #f4f5f7 | Matched | Matched |
+| Heading size desktop/mobile | 19.2/16.8px | 27/24px | 20/17px |
+| Desktop/mobile first lane top | 131/220px | No lanes | 219/362px (still different) |
+| Empty lane height | 132px | No lanes | 181px (still different) |
+| Create card with description, priority, label | Pass | Not supported | Pass |
+| Move card between lanes, reload, search by label | Pass | Not supported as a board | Pass |
+
+Initial output reported local checks passed despite no Kanban lanes.
+The root cause was recognition of “Add task” but not “Add card.” We repaired
+general structural recognition, bounded lane geometry, card metadata, and
+search, with no TaskFlow domain or brand rules in the agent. The independent
+browser harness tests source and generated app separately, including actual
+reload state, and asserts horizontal geometry within 2px at both viewports.
+
+Still missing: multi-board and column CRUD, in-column drag ordering, undo/redo,
+JSON import/export, exact vertical spacing, dark-mode parity, and richer
+source toolbar details. Actual eight named original-site parity stays 0/8.
+Only one independently sourced alternative has been tested so far.
+
+Reproduce after reviewing and checking out the exact pinned MIT source:
+```sh
+git clone https://github.com/mooceanstudio/taskflow-kanban.git /tmp/taskflow
+git -C /tmp/taskflow checkout 1fc15cb0ba263c207ce70e95ba14919ba6dd8fe3
+npm ci
+npx playwright install chromium
+node scripts/benchmark-taskflow-holdout.mjs /tmp/taskflow
+```
+The harness validates all eight source-file SHA256 hashes before isolated
+browser execution. It does not clone/download the source itself and never
+makes external source requests. License and source links remain attributed;
+no external source file is committed to this project.
+
+[Automation Exercise](https://automationexercise.com/) explicitly offers a QA
+practice storefront. A separate root-only direct capture attempted on the
+same date failed with DNS EAI_AGAIN before HTTP. No alternate identity or
+network workaround was attempted and no source comparison ran.

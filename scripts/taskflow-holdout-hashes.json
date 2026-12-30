@@ -1,0 +1,10 @@
+{
+  "index.html": "a8da7b1e05e5c44beacde51c6bf5dcef21b1953863b9f0b3a8fc903197fa2619",
+  "css/styles.css": "feb2f6a6ecab109a9afa1ae711a002260049d657fa5fc6b14e983ec9a56afbb7",
+  "js/app.js": "4edfee4a460ab16a4af180110f197f8c83a2241b7f7906a62f5b74c2b2b4897b",
+  "js/board.js": "5ec752a84228cedbb5152a7e930c95ac0fa1c00ff2afc68c4c9eae9c979d7cb9",
+  "js/state.js": "194a343504b46577746f4c72f59c24e69c7e512b6e165a171f712fb65c47b1fd",
+  "js/storage.js": "a92aab1c43963451a6a3ee78bc404d9f391ebce78b982a243df288205e7989cf",
+  "js/dragdrop.js": "49e5c2da629282fb2367b0fef3e98d4451ffe664aa43a8aff0bf2f72384a08f2",
+  "LICENSE": "4f8ea9630241ebb2faf46000dc0fc368e9380ff26a09b72c58b77e608fe2b4dd"
+}
