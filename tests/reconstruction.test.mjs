@@ -113,7 +113,7 @@ test("semantic collection records enable independent composable navigation",()=>
  const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
  const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
  assert.equal(spec.profile,"content");
- assert.deepEqual(spec.extensions,{videoPlayer:false,documents:false,blockEditor:false,chat:false,faq:false,disclosures:[],sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
+ assert.deepEqual(spec.extensions,{localAudio:false,videoPlayer:false,documents:false,blockEditor:false,chat:false,faq:false,disclosures:[],sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
  assert.equal(spec.content.headings.length,9);
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
@@ -390,7 +390,7 @@ test("single-case model benchmark calls only the selected synthetic fixture",asy
  try{
   const {stdout}=await run(process.execPath,[script,"--provider","--case=converter-guide"],{env,timeout:15000});
   const result=JSON.parse(stdout.trim().split(/\n/).at(-1));
-  assert.equal(result.fixtures,22);assert.equal(result.baselineCapabilitiesCorrect,22);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
+  assert.equal(result.fixtures,23);assert.equal(result.baselineCapabilitiesCorrect,23);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
   assert.match(requests[0].messages[1].content,/Unit converter/);
   await assert.rejects(run(process.execPath,[script,"--provider","--case=unknown"],{env,timeout:15000}));
   const baseline=await run(process.execPath,[script],{env,timeout:15000});
@@ -779,4 +779,13 @@ test("standalone block editor requires multi-region and toolbox signals, strips 
  let calls=0;const plan=await planReconstruction(e,{env:{RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock"},fetchImpl:async()=>{calls++;throw Error("unexpected");}});
  assert.equal(calls,0);
  const result=renderStandalone(e,plan);assert(result.html.includes("Local block editor"));assert(!result.html.includes("Private-looking document text"));assert(!result.html.includes("Source document heading"));assert(!result.html.includes("Document body not exported"));
+});
+
+test("local audio import requires structural evidence and excludes source files and provider",async()=>{
+ const e={url:"https://example.test/player",title:"Music player",headings:["Private-looking song"],description:"Private-looking description",records:[{label:"Private-looking file"}],localAudioImport:true,audioGeometry:{desktop:{viewport:1440,left:340,width:760,top:88,background:"rgb(26, 26, 26)",text:"rgb(255, 255, 255)"},mobile:{viewport:390,left:10,width:370,top:130}}};
+ const s=inferSpec(e);assert(s.extensions.localAudio);assert.equal(s.profile,"content");assert.deepEqual(s.workflowOrder,["local-audio"]);assert.deepEqual(s.content.records,[]);assert.equal(s.content.description,"");assert.deepEqual(s.content.headings,[]);assert.equal(s.audioGeometry.desktop.background,"#1a1a1a");
+ for(const patch of [{localAudioImport:false},{title:"Account music player"},{title:"General file upload"},{visibleVideoCount:1,videoPlayerCount:1}])assert(!inferSpec({...e,...patch}).extensions.localAudio);
+ assert.equal(inferSpec({...e,audioGeometry:{desktop:{...e.audioGeometry.desktop,width:9000}}}).audioGeometry.desktop,null);
+ let calls=0;const plan=await planReconstruction(e,{env:{RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock"},fetchImpl:async()=>{calls++;throw Error("unexpected");}});
+ assert.equal(calls,0);const result=renderStandalone(e,plan);assert(!result.html.includes("Private-looking"));assert(result.html.includes("Local audio files"));assert(result.html.includes("media-src blob:"));
 });

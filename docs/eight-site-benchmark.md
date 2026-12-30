@@ -25,7 +25,7 @@ is attempted.
 | Site | Direct capture | Separate robots policy | Current core workflow coverage (offline fixtures only) | Missing before source parity |
 | --- | --- | --- | --- | --- |
 | [YouTube](https://www.youtube.com/) | DNS unavailable | root not disallowed | Native video player with original silent demonstration clips, seek, speed, captions, queue, search, saved clips | actual public layout, source navigation and video-specific metadata/behavior |
-| [Spotify](https://open.spotify.com/) | DNS unavailable | root not disallowed | Local original audio, playback controls, playlist creation/editing and persistence | source menu, full library navigation, licensed catalog unavailable |
+| [Spotify](https://open.spotify.com/) | DNS unavailable | root not disallowed | Local non-musical test audio, playback controls, playlist creation/editing and persistence; independent local audio-file import and queue | source menu, full library navigation, licensed catalog unavailable |
 | [Trello](https://trello.com/) | DNS unavailable | root not disallowed | Local Kanban, task status, drag/drop, persistence | observed board view, list management and richer card details |
 | [Notion](https://www.notion.com/) | DNS unavailable | root not disallowed | independent local nested pages, paragraph/heading/checklist blocks, rename/reorder/delete, reload persistence | actual source page hierarchy, editor semantics, collaboration and cloud sync |
 | [Amazon India](https://www.amazon.in/) | DNS unavailable | disallowed for user-fetch agents | Catalog search, local cart and synthetic order | authorized public product page layout, variants, richer order details |
@@ -305,3 +305,51 @@ check groups, full production API/dashboard/export regressions (including
 the new standalone editor), npm audit zero known vulnerabilities (runtime
 and dev) passed. Independent CI for the new commit follows the push;
 the prior CHATZ commit's exact CI rerun was green.
+
+### Independent local music player: Offline Music Player (31 Dec)
+
+MIT [Offline Music Player](https://github.com/offline-music-player/offline-music-player.github.io),
+exact source commit `8b4ec3ff286bc4655e7e6629e4f1edd13da39cc4`.
+Only its single-file HTML and MIT LICENSE were obtained; both hashes are
+pinned in `scripts/benchmark-local-audio-holdout.mjs`. Source runs in an
+isolated Chromium context, with an exact synthetic origin, no external
+requests, no source music or artwork. The two local WAV files generated
+by `test-audio.mjs` are stationary sine-wave test signals (no musical
+composition). The independently authored source passed two-file import,
+actual playback/pause, midpoint seek (6 seconds), 25% volume, next/previous,
+repeat, remove and reload clearing files. Baseline before adaptation:
+generic music mode reported `local-checks-passed` yet lacked any file-picker.
+Ablating the new structural audio evidence reproduced that misleading
+success.
+
+The general classifier requires a native audio element, a multi-file
+audio-only chooser, visible browse control, visible range input and
+audio-player intent. It redacts source catalog/filename labels and avoids
+provider calls for this workflow. The reconstruction has an independent,
+ephemeral playlist of user-selected files, playback, seek, volume, skip,
+repeat, shuffle, local search, remove and confirmation-protected clear.
+No remote media, filenames, or file bytes enter capture, model requests,
+export source, localStorage or external network. It rejects invalid or
+oversized file selections; upload only stays in the current browser.
+It does not reproduce original theming, artwork, mini-player, visualizer,
+exact icons, licensed catalog, streaming or source storage. This is not
+Spotify. The output fixes the source's observed 5px overflow rather than
+copying it. Actual source vs generated player geometry: desktop x340,
+w760, y88; mobile x10, w370, y130, matching opaque card color #1a1a1a.
+Body color and font-size match; heading size differs by 4px. All 16 local
+verification checks passed and the separate source-vs-output interaction
+checks passed. Source and generated browser contexts had no uncaught
+errors or unauthorized outbound network. No real API calls were made.
+
+Reproduce with the exact source files (rename `offline-music-player.html`
+to `standalone.html` in the benchmark input directory):
+
+```sh
+RECON_CHROMIUM_PATH=/path/to/chromium CHROMIUM_PATH=/path/to/chromium \
+  node scripts/benchmark-local-audio-holdout.mjs /tmp/music-source
+```
+
+Five independently authored alternatives tested locally; original eight
+live sites still 0/8 verified. Next: independently authored simulated ride,
+commerce catalog and social feed; then improve broader source fidelity
+and operator-managed model integration.

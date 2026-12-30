@@ -117,6 +117,11 @@ try {
 
 
 
+ const audioResponse=await postSnapshot({url:"https://fixture.invalid/audio-player",snapshot:'<title>Music player</title><main><h1>Music player</h1><button>Browse Files</button><input type="file" multiple accept="audio/*,.wav" hidden><button>Play</button><button>Next</button><input type="range"><audio src="https://media.invalid/protected.mp3"></audio><p>PRIVATE_FILENAME_SENTINEL</p></main>',permissionConfirmed:true});
+ assert.equal(audioResponse.status,200);const audioResult=await audioResponse.json();
+ assert.deepEqual(audioResult.spec.workflowOrder,["local-audio"]);assert.equal(audioResult.validation.status,"local-checks-passed",JSON.stringify(audioResult.validation));
+ assert(!JSON.stringify(audioResult).includes("PRIVATE_FILENAME_SENTINEL"));assert(!JSON.stringify(audioResult).includes("media.invalid"));
+ console.log("PASS: production snapshot API delivers local audio-file import, playback, seek, queue and no source media");
  const boardMarkup='<title>Kanban board</title><main><h1>Kanban board</h1><button>Add New Task</button><section><h2>To Do</h2><article><h3>UNIMPORTED_TASK</h3></article></section><section><h2>In Progress</h2></section><section><h2>Done</h2></section></main>';
  const boardResponse=await postSnapshot({url:"https://fixture.invalid/board",snapshot:boardMarkup,permissionConfirmed:true});
  assert.equal(boardResponse.status,200);

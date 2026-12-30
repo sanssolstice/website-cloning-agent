@@ -641,3 +641,30 @@ try{
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),"corrupted");
 }finally{await inlineBrowser.close();}
 console.log("PASS: independently observed standalone block toolbox, hidden menu ignored, plaintext hostile text inert and corrupt storage preserved");
+
+const audioMarkup='<title>Music player</title><style>main{max-width:760px;margin:0 auto;background:#1a1a1a;color:white}</style><main><h1>Music player</h1><button>Browse Files</button><input type="file" multiple accept=".wav,.ogg,audio/*" hidden><button>Play</button><button>Next</button><input type="range"><audio src="https://media.invalid/protected.mp3"></audio><p>PRIVATE_SOURCE_FILENAME</p></main>';
+const audioEvidence=await observeHtml(audioMarkup,"https://player.example/");
+assert.equal(audioEvidence.localAudioImport,true);assert(!JSON.stringify(audioEvidence).includes("PRIVATE_SOURCE_FILENAME"));
+for(const markup of [audioMarkup.replace('accept=".wav,.ogg,audio/*"','accept="*/*"'),audioMarkup.replace('<audio src="https://media.invalid/protected.mp3"></audio>',''),audioMarkup.replace('Browse Files','Submit'),audioMarkup.replace("<title>Music player</title>","<title>Account music player</title>")]){
+ const negative=await observeHtml(markup,"https://player.example/negative");assert(!renderStandalone(negative).spec.extensions.localAudio);
+}
+const audioResult=renderStandalone(audioEvidence);assert(!audioResult.html.includes("media.invalid"));assert.deepEqual(audioResult.spec.workflowOrder,["local-audio"]);
+const audioReport=await verifyStandalone(audioResult);assert.equal(audioReport.status,"local-checks-passed",JSON.stringify(audioReport));
+const {testAudioFile}=await import("../lib/reconstruction/test-audio.mjs");
+const audioBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const page=await audioBrowser.newPage({viewport:{width:390,height:844}});
+ await page.setContent('<iframe sandbox="allow-scripts allow-modals"></iframe>');
+ await page.locator("iframe").evaluate((f,html)=>{f.srcdoc=html;},audioResult.html);
+ const frame=page.frameLocator("iframe");
+ const files=frame.getByLabel("Local audio files");
+ await files.setInputFiles([testAudioFile("<img src=x onerror=alert(1)>.wav",440),{name:"not-audio.html",mimeType:"text/html",buffer:Buffer.from("<script>alert(1)</script>")}]);
+ assert.equal(await frame.locator(".local-audio-track").count(),1);
+ assert.equal(await frame.locator("img").count(),0);
+ assert(await frame.getByText("Some files were not supported or exceeded local limits.",{exact:true}).isVisible());
+ await frame.getByRole("button",{name:"Play",exact:true}).click();
+ await frame.getByRole("button",{name:"Pause",exact:true}).waitFor();
+ await frame.getByRole("button",{name:"Shuffle",exact:true}).click();assert.equal(await frame.getByRole("button",{name:"Shuffle",exact:true}).getAttribute("aria-pressed"),"true");
+ await frame.getByRole("button",{name:"Clear tracks",exact:true}).click();await frame.getByRole("button",{name:"Cancel clear",exact:true}).click();assert.equal(await frame.locator(".local-audio-track").count(),1);await frame.getByRole("button",{name:"Clear tracks",exact:true}).click();await frame.getByRole("button",{name:"Confirm clear",exact:true}).click();assert.equal(await frame.locator(".local-audio-track").count(),0);
+}finally{await audioBrowser.close();}
+console.log("PASS: audio-only picker and structural capture, local audio playback, geometry, sandboxed preview, hostile filename inert and invalid files refused");
