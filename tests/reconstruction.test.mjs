@@ -800,3 +800,11 @@ test("ride planner requires structural pair, redacts captured private-looking lo
  assert.equal(calls,0);assert(!renderStandalone(e,plan).html.includes("PRIVATE_ROUTE_SENTINEL"));
  assert(renderStandalone(e,plan).html.includes("Local schematic map"));
 });
+
+test("rich catalog requires public controls, matched categories and bounded geometry; no provider call",async()=>{
+ const e={url:"https://example.test/catalog",title:"Shop products",controls:["Search products","Add to cart"],productRecords:[{label:"Field journal",group:"Paper",price:987.65,rating:1},{label:"Desk pad",group:"Paper"},{label:"Metal ruler",group:"Tools"}],catalogControls:{categories:["Paper","Tools"],priceCap:true,rating:true,sort:true},catalogGeometry:{desktop:{viewport:1440,left:130,width:1180,top:900,sidebar:230,gap:35,columns:3,cardGap:22,imageHeight:210,surface:"#fff",accent:"#3157d5"},mobile:{viewport:390,left:16,width:358,top:1000,sidebar:0,gap:0,columns:2,cardGap:12,imageHeight:155}}};
+ const s=inferSpec(e);assert.equal(s.extensions.catalog,true);assert.equal(s.extensions.paginated,false);assert.equal(s.extensions.detailView,false);assert.equal(s.content.records.length,3);assert(s.content.records.every(r=>Number.isInteger(r.demoRating)&&r.demoRating>=30&&r.demoRating<=50&&!Object.hasOwn(r,"rating")&&!Object.hasOwn(r,"price")));
+ for(const patch of [{catalogControls:null},{catalogControls:{...e.catalogControls,rating:false}},{catalogControls:{...e.catalogControls,categories:["Paper","Password"]}},{catalogGeometry:{...e.catalogGeometry,desktop:{...e.catalogGeometry.desktop,width:9999}}},{interfaceLimits:{credentialFields:2}},{routes:[{status:"observed",label:"About",title:"About"}]},{productRecords:e.productRecords.map(r=>({...r,group:"Paper"}))}])assert(!inferSpec({...e,...patch}).extensions.catalog);
+ let calls=0;const plan=await planReconstruction(e,{env:{RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock"},fetchImpl:async()=>{calls++;throw Error("unexpected");}});
+ assert.equal(calls,0);const output=renderStandalone(e,plan);assert(output.html.includes("Preview simulated checkout"));assert(!output.html.includes("987.65"));assert.equal(output.spec.planning.modelAttempted,false);
+});

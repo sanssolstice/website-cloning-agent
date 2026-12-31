@@ -69,6 +69,16 @@ try {
  assert.equal(snapshotResult.validation.status,"local-checks-passed",JSON.stringify(snapshotResult.validation));assert.equal(snapshotResult.evidence.routes.length,0);
  assert.deepEqual(snapshotResult.spec.extensions.checklist,["Read introduction","Review index"]);assert(!snapshotResult.html.includes("PRIVATE_PRESET"));assert(!snapshotResult.html.includes("PRIVATE_FORM_VALUE"));assert(snapshotResult.spec.interfaceLimits.some(x=>x.id==="fileInputs"&&x.count===1));assert(snapshotResult.spec.interfaceLimits.some(x=>x.id==="selectionControls"&&x.count===1));assert(snapshotResult.spec.interfaceLimits.some(x=>x.id==="rangeControls"&&x.count===1));assert(!JSON.stringify(snapshotResult).includes("PRIVATE_API_OPTION_SENTINEL"));
  console.log("PASS: permissioned snapshot API, no live source dependency, deterministic planning, strict input limits");
+ const {catalogFixture}=await import("./fixtures/catalog-fixture.mjs");
+ const catalogResponse=await postSnapshot({url:"https://fixture.invalid/catalog",snapshot:catalogFixture,permissionConfirmed:true});
+ assert.equal(catalogResponse.status,200);
+ const catalog=await catalogResponse.json();
+ assert(catalog.spec.extensions.catalog);
+ assert.equal(catalog.validation.status,"local-checks-passed",JSON.stringify(catalog.validation));
+ assert(catalog.validation.checks.some(x=>x.name==="Catalog cart survives reload"&&x.passed));
+ assert(!JSON.stringify(catalog).includes("PRIVATE_SORT_OPTION"));assert(!catalog.html.includes("987.65"));
+ console.log("PASS: production snapshot API reconstructs public structured catalog, price/rating filter, cart and reload");
+
  const calculatorMarkup='<title>Calculator</title><main>'+[...Array.from({length:10},(_,i)=>String(i)),"+","-","*","/","="].map(x=>'<button>'+x+'</button>').join("")+'</main>';
  const calculatorResponse=await postSnapshot({url:"https://fixture.invalid/calculator",snapshot:calculatorMarkup,permissionConfirmed:true});
  assert.equal(calculatorResponse.status,200);

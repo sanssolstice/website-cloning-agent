@@ -425,3 +425,103 @@ reload check (checkbox missing after reload); isolated full rerun passed
 unchanged, and 20 further fresh file-origin task create/check/reload/
 clear/reload trials passed. Cause of that isolated failure was not
 established. Independent CI for this commit remains required.
+
+### Independent commerce catalog: ShopSphere (31 Dec)
+
+[ShopSphere](https://github.com/Regalson001/shopsphere-ecommerce-storefront)
+is a separately authored dependency-free ecommerce demo with an explicit
+MIT license grant in its README (no separate LICENSE file at the reviewed
+commit), pinned `73b91075aa914c19c90e6d0a5cda7582c927da89`. This is not
+Amazon and is not a live URL equivalence test. The benchmark checks SHA256
+of all six reviewed files (README, HTML, CSS, product data and two scripts).
+It serves those reviewed source files in an isolated Chromium origin, maps
+the repository's static file paths locally, removes external font links
+and replaces all Unsplash image URLs with an original neutral local SVG.
+No source image is fetched or redistributed. The source code is not
+included in the reconstruction output or repository.
+
+The source browser confirmed search, category filter (four electronics),
+maximum price, minimum rating (nine of twelve at 4.5+), price sorting,
+empty state/reset, drawer, quantity, exact source subtotal, reload,
+demo checkout notice and remove. Neither real orders nor external
+network requests occurred. The **previous exact agent** (`891a526`)
+returned `local-checks-passed` with 12 labels but all categories blank,
+no price/rating filtering, no real price sort, and an inferred paginated
+generic catalog. This demonstrates why passing a generic workflow is not
+source behavior parity.
+
+Added structure-based recognition of repeated explicit add-to-cart
+cards, a visible public Filters region with price and rating controls,
+an explicitly labeled sorting control, and matching category radio labels
+and visible per-card category text. Reads no form values, native select
+option contents, source prices, rating values, private records, inventory
+or source actions; category match is unique or refused. A dedicated
+catalog only activates when it can preserve all supported workflow
+modules; otherwise the composable general renderer remains. It locally
+uses all observed labels with synthetic price/rating values, category
+chips and radio filters, range and rating filters, price/name/rating
+sorting, empty/reset, accessible native cart dialog, exact integer-cent
+totals, bounded quantities, stable label/category identity across
+reordering, and reload persistence. Checkout is explicitly a demo notice
+and never submits a real order. Corrupt/unknown cart records fail closed.
+The model is not called for this structurally identified workflow.
+
+The original order of hero, category strip, catalog, then later editorial
+panel is now preserved. Actual browser source-vs-output geometry (pixels
+at 1440 and 390 viewport, source with neutral media):
+
+| Measurement | Desktop source → output | Mobile source → output |
+| --- | --- | --- |
+| Hero x/y/width/height | 0/114/1440/510 → 0/114/1440/510 | 0/103/390/656 → 0/103/390/656 |
+| Filter x/y/width/height | 130/1108/230/598 → 130/1108/230/598 | 16/1218/359/586 → 16/1219/359/586 |
+| First card x/y/width/height | 395/1207/290/379 → 395/1207/290/383 | 16/1980/173/330 → 16/1981/174/330 |
+| Grid width and columns | 915px / 3 → 915px / 3 | 359px / 2 → 359px / 2 |
+| Grid height | 1582 → 1599 | 2015 → 2040 |
+
+Measured panel/card geometry agrees within 0–1px for position and width,
+hero and filter heights match, desktop first card is 4px taller. The source
+button and output card button share the observed #3157d5 color and the card
+background is white. The whole page is **not pixel-identical**: actual
+photos, announcement bar wording, gradient, exact fonts, card typography
+and whole grid height differ. No variants, delivery or source inventory/
+checkout backend observed or reconstructed. All 27 local verification
+checks and the independent source/output core workflows passed. Source and
+clone have different, deliberately synthetic prices/ratings; identical
+source totals are not asserted.
+
+Reproduce with a local checkout of the pinned source:
+```sh
+RECON_CHROMIUM_PATH=/path/to/chromium CHROMIUM_PATH=/path/to/chromium \
+  node scripts/benchmark-shopsphere-holdout.mjs /path/to/shopsphere
+```
+Use `--baseline` on the new agent to ablate the new catalog structure
+and grouped labels; the original previous exact commit was separately
+tested before adaptation. Seven independently authored alternative sources
+have now been compared locally; **0/8 original live sites verified**. Next:
+an independent social-feed holdout and secure BYOK/setup improvements.
+
+The next social-feed candidate has an actual [MIT license](https://github.com/ItsRealAJ/OpenSocial/blob/8f15d09554be96a9f779c72ea394243233c7c852/LICENSE)
+and documented no-key in-memory demo mode:
+[Open Social](https://github.com/ItsRealAJ/OpenSocial/tree/8f15d09554be96a9f779c72ea394243233c7c852).
+Its README describes an X-style feed and vertical reels, likes, bookmarks,
+follows and text composition. It is a candidate, not a passed test or a
+replica of Instagram. Review the exact code and isolate the demo; do not
+configure Supabase, invoke seed scripts, use real accounts, import external
+media or fetch protected audio/video. Prefer the photo/feed and local
+engagement surface with synthetic media and identities, then compare actual
+source runtime before extending the agent.
+
+31 Dec 13:01 checkpoint verification: previous exact ride commit passed
+[independent Linux, Windows and isolated renderer CI](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52895256318).
+New catalog change: final 74/74 unit, 24/24 deterministic planner cases,
+setup, lint, production build, 43 browser PASS groups, 19 production API
+PASS groups, 27/27 holdout checks, source/output direct workflow comparison,
+plus actual standalone file and extracted editable source using its
+loopback-only server at mobile width (cart and reload, zero external
+requests). Production dependency audit: zero known vulnerabilities. All
+local checks passed serially after preserving the original non-catalog
+extension schema. Independent CI of the new commit is still required.
+The holdout supports `--offline-export` for the extra file/server checks
+and `--comparison=/path/to/explicit-output.png` for a labeled actual
+browser screenshot of source and generated landing/catalog. This snapshot
+comparison does not count as a live URL test of Amazon.

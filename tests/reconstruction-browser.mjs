@@ -691,3 +691,38 @@ try{
  assert.equal(await frame.getByLabel("Pickup location").inputValue(),"");assert.deepEqual(blocked,[]);
 }finally{await rideBrowser.close();}
 console.log("PASS: paired pickup/drop-off structure, no location/embedded map capture, simulated lifecycle, opaque preview and corrupt-state safety");
+
+const {catalogFixture}=await import("./fixtures/catalog-fixture.mjs");
+const catalogEvidence=await observeHtml(catalogFixture,"https://fixture.invalid/catalog");
+assert.deepEqual(catalogEvidence.catalogControls.categories,["Paper","Tools"]);
+assert.deepEqual(catalogEvidence.productRecords.map(r=>r.group),["Paper","Paper","Tools","Tools"]);
+assert(!JSON.stringify(catalogEvidence).includes("PRIVATE_RATING_OPTION"));
+assert(!JSON.stringify(catalogEvidence).includes("PRIVATE_SORT_OPTION"));
+assert(!JSON.stringify(catalogEvidence).includes("PRIVATE_RADIO_TOKEN"));
+const catalogResult=renderStandalone(catalogEvidence,await planReconstruction(catalogEvidence,{env:{}}));
+assert(catalogResult.spec.extensions.catalog);
+assert(!catalogResult.html.includes("987.65"));
+const catalogReport=await verifyStandalone(catalogResult);
+assert.equal(catalogReport.status,"local-checks-passed",JSON.stringify(catalogReport));
+assert(catalogReport.checks.some(x=>x.name==="Catalog cart survives reload"&&x.passed));
+assert(catalogReport.checks.some(x=>x.name==="Combined category and price cap"&&x.passed));
+console.log("PASS: evidence-grounded catalog captures filter group labels without private option values; real price/rating/search/sort and cart reload checks");
+const hiddenCatalog=await observeHtml(catalogFixture.replace("<aside>","<aside hidden>"),"https://fixture.invalid/hidden-catalog");
+assert(!hiddenCatalog.catalogControls);
+const catalogBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const ctx=await catalogBrowser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+ const url="https://offline-catalog.invalid/";let current=catalogResult.html;
+ const blocked=[];await ctx.route("**/*",r=>r.request().url()===url?r.fulfill({body:current,contentType:"text/html"}):(blocked.push(r.request().url()),r.abort()));
+ const p=await ctx.newPage();await p.goto(url);
+ const first=catalogResult.spec.content.records[0],second=catalogResult.spec.content.records[1];
+ for(const r of [first,second])await p.locator(".catalog-card").filter({has:p.getByRole("heading",{name:r.label,exact:true})}).getByRole("button",{name:"Add to cart",exact:true}).click();
+ await p.getByRole("button",{name:"Cart (2)",exact:true}).click();
+ const subtotal="Cart subtotal · $"+(first.demoPrice+second.demoPrice).toFixed(2);
+ assert(await p.getByText(subtotal,{exact:true}).isVisible());
+ current=renderStandalone({...catalogEvidence,productRecords:[...catalogEvidence.productRecords].reverse()}).html;
+ await p.reload();await p.getByRole("button",{name:"Cart (2)",exact:true}).click();assert(await p.getByText(subtotal,{exact:true}).isVisible());
+ for(const r of [first,second])assert(await p.locator(".catalog-cart-lines").getByRole("heading",{name:r.label,exact:true}).isVisible());
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(blocked,[]);
+}finally{await catalogBrowser.close();}
+console.log("PASS: hidden filters not promoted; mobile multi-product cart totals and identity preserved after catalog reorder");
