@@ -8,11 +8,15 @@
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint",
     "check:setup": "node scripts/check-reconstruction-setup.mjs",
-    "test:reconstruction": "node --test tests/reconstruction.test.mjs",
+    "test:reconstruction": "node --test tests/reconstruction.test.mjs tests/model-setup.test.mjs",
     "test:reconstruction:browser": "node tests/reconstruction-browser.mjs",
-    "test:reconstruction:api": "node tests/reconstruction-api.mjs"
+    "test:reconstruction:api": "node tests/reconstruction-api.mjs",
+    "model:configure": "node scripts/configure-reconstruction-model.mjs",
+    "model:check": "node scripts/check-reconstruction-model.mjs",
+    "model:test": "node scripts/check-reconstruction-model.mjs --test-one"
   },
   "dependencies": {
+    "@next/env": "16.5.3",
     "fflate": "0.8.4",
     "next": "16.5.3",
     "parse5": "8.1.1",

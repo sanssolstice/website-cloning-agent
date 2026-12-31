@@ -43,7 +43,54 @@ The planner uses visible public HTML labels, inline styling and basic DOM geomet
 
 ## Optional model (bring your own endpoint)
 
-By default no model call occurs. The deterministic planner is free to run (apart from your own machine). To enable an OpenAI-compatible Chat Completions server, add server-only environment variables to a local `.env.local` (never commit it):
+By default no model call occurs. The deterministic planner is free to run (apart from your own machine).
+
+### Guided local configuration (Windows terminal, WSL or Linux)
+
+Run from the repository root after `npm ci`:
+
+```sh
+npm run model:configure
+npm run model:check
+```
+
+The wizard asks for an OpenAI-compatible **base URL**, exact model ID,
+per-process UTC-day attempt limit (default five), and finally a hidden
+API key. For an already running Ollama server, the default base URL is
+`http://127.0.0.1:11434/v1`; choose an installed model and leave the key
+empty if the local server requires none. For a hosted provider, use the
+provider's documented HTTPS base URL and your own authorized key. No
+provider is selected or installed automatically. The wizard accepts
+literal common model IDs and keys, creates only a **new** gitignored
+`.env.local`, and refuses to overwrite an existing file. Keys are not
+printed or passed as command-line arguments; on Linux the file is created
+mode 0600. On Windows keep your project in a private account folder.
+Never share this file, screenshots of it or keys in chat. If the project
+already has environment files or your credential format is unusual,
+edit the existing configuration privately instead.
+
+`model:check` uses Next's development environment loader (including
+terminal overrides), prints only redacted configuration status and
+numeric bounds, and makes **zero requests**. A configured result is
+syntax validation, not proof the provider is reachable or accepts the key.
+To explicitly authorize **one** synthetic inference call:
+
+```sh
+npm run model:test -- --allow-provider
+```
+
+Hosted inference may consume credits. This command uses the private local
+configuration to evaluate one originally authored converter fixture, not
+a third-party website. It prints actual model assistance, fallback and
+provider-reported usage. Exit 0 means the fixture's strict expectations
+passed; exit 2 means the provider comparison was refused or incomplete.
+It does not retry, buy credits, train a model, assess arbitrary websites or
+certify inference quality. Restart the app after changing configuration.
+
+### Manual configuration
+
+To enable the same OpenAI-compatible Chat Completions server manually,
+add server-only environment variables to `.env.local` (never commit it):
 
 ```dotenv
 RECON_MODEL_ENABLED=1
@@ -86,7 +133,7 @@ model plan was accepted. Check the selected case's `actualOrder` and
 or invalid response does not count as a successful model comparison. Close
 that terminal afterwards to discard the session-specific configuration.
 No result from a real model has been established by the mock CI alone.
-The baseline benchmark now covers 17 synthetic fixtures: profile, primary
+The baseline benchmark now covers 24 synthetic fixtures: profile, primary
 workflow, required capabilities and exact module membership. The default
 provider comparison remains five calls; use `--case=sortable-table`,
 `--case=native-calculator`, `--case=observed-store`, `--case=empty-todo`,

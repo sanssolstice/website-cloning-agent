@@ -626,3 +626,39 @@ limit and HTTP 429 with Retry-After on the next request. No product
 admission limit or validation tolerance was relaxed. Production dependency
 audit found zero known vulnerabilities. Independent CI for this exact
 revision remains pending until GitHub reports its own run.
+
+## December 31, 21:01 IST checkpoint — independent CI and BYOK
+
+The exact social-feed revision `cc52a7b993ce69225c5605bcbed7a524889d6ca3`
+completed all three [independent CI jobs](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52958903704):
+Linux regression, isolated renderer and Windows portability. No change to
+original direct-site access: eight independent local alternatives tested,
+**0/8 exact original live URLs verified**.
+
+Bring-your-own-model setup is now exposed through local commands
+`npm run model:configure`, `npm run model:check`, and explicit
+`npm run model:test -- --allow-provider`. The setup uses a hidden
+terminal prompt and exclusively creates a gitignored local file; the
+configuration audit uses Next's actual environment loading rules. No
+credential value, endpoint path or model name is printed. The doctor does
+not contact a provider. The one-call test sends only a synthetic converter
+fixture and preserves strict model-assisted versus fallback reporting.
+The new tests exercise the actual CLI against an independently hosted local
+HTTP contract, not a real model. No paid request or original live-site
+request was made in this checkpoint. Real operator model quality and
+generalized source behavior beyond the supported local workflows remain
+open.
+
+Local verification: clean locked dependency install, 80/80 unit tests
+(including five new model-setup cases), 24/24 deterministic planner
+fixtures, lint, production build, setup and zero known dependency
+advisories. A separate actual Linux terminal rehearsal executed
+`npm run model:configure` and `npm run model:check` with a synthetic key,
+confirmed no echoed key, mode 0600, correct redacted local status and
+preservation of an existing file; hidden-prompt Ctrl+C left no file.
+The actual mock endpoint also returned HTTP 429: the CLI exited 2,
+recorded a single failed attempt, and made no retry. Full local browser
+(43 PASS groups) and production API (21 PASS groups) suites succeeded.
+The next independent Windows CI run exercises the non-interactive CLI
+contracts; headed Windows terminal interaction and real operator inference
+remain unverified.
