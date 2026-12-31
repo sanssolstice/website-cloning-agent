@@ -668,3 +668,26 @@ try{
  await frame.getByRole("button",{name:"Clear tracks",exact:true}).click();await frame.getByRole("button",{name:"Cancel clear",exact:true}).click();assert.equal(await frame.locator(".local-audio-track").count(),1);await frame.getByRole("button",{name:"Clear tracks",exact:true}).click();await frame.getByRole("button",{name:"Confirm clear",exact:true}).click();assert.equal(await frame.locator(".local-audio-track").count(),0);
 }finally{await audioBrowser.close();}
 console.log("PASS: audio-only picker and structural capture, local audio playback, geometry, sandboxed preview, hostile filename inert and invalid files refused");
+
+const rideMarkup='<title>Find a trip</title><style>body{margin:0}main{width:100%;background:white;padding:16px;box-sizing:border-box}</style><main><h1>Find a trip</h1><input placeholder="Add a pick-up location" value="PRIVATE_PICKUP"><input placeholder="Add a drop-off location" value="PRIVATE_DROPOFF"><button>Search</button><p>PRIVATE_ROUTE_LABEL</p><iframe src="https://maps.invalid/private-location"></iframe></main>';
+const rideEvidence=await observeHtml(rideMarkup,"https://ride.example/");
+assert(rideEvidence.rideForm);assert(!JSON.stringify(rideEvidence).includes("PRIVATE_"));assert(!JSON.stringify(rideEvidence).includes("maps.invalid"));
+for(const markup of [rideMarkup.replace('Add a drop-off location','Email'),rideMarkup.replace('<h1>Find a trip</h1>','<h1>Address book</h1>'),rideMarkup.replace('<input placeholder="Add a drop-off location"','<input hidden placeholder="Add a drop-off location"'),rideMarkup.replace('<title>Find a trip</title>','<title>Sign in</title>'),rideMarkup.replace('<button>Search</button>','<input type="password"><button>Search</button>')]){
+ const negative=await observeHtml(markup,"https://ride.example/negative");assert(!renderStandalone(negative).spec.extensions.ride);
+}
+const rideResult=renderStandalone(rideEvidence);assert.deepEqual(rideResult.spec.workflowOrder,["ride"]);
+const rideReport=await verifyStandalone(rideResult);assert.equal(rideReport.status,"local-checks-passed",JSON.stringify(rideReport));
+const rideBrowser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined});
+try{
+ const page=await rideBrowser.newPage({viewport:{width:390,height:844}});const blocked=[];
+ await page.route("**/*",r=>{blocked.push(r.request().url());return r.abort();});
+ await page.setContent('<iframe sandbox="allow-scripts allow-modals" style="width:100%;height:800px"></iframe>');
+ await page.locator("iframe").evaluate((f,html)=>{f.srcdoc=html;},rideResult.html);
+ const frame=page.frameLocator("iframe");
+ await frame.getByLabel("Pickup location").fill("North");await frame.getByRole("button",{name:"North Station",exact:true}).click();
+ await frame.getByLabel("Drop-off location").fill("Cedar");await frame.getByRole("button",{name:"Cedar Library",exact:true}).click();
+ await frame.getByRole("button",{name:"Search",exact:true}).click();await frame.getByRole("button",{name:"Car · ₹130 demo fare",exact:true}).click();
+ await frame.getByRole("button",{name:"Confirm simulated ride",exact:true}).click();await frame.getByRole("button",{name:"Cancel simulated ride",exact:true}).click();
+ assert.equal(await frame.getByLabel("Pickup location").inputValue(),"");assert.deepEqual(blocked,[]);
+}finally{await rideBrowser.close();}
+console.log("PASS: paired pickup/drop-off structure, no location/embedded map capture, simulated lifecycle, opaque preview and corrupt-state safety");

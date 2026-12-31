@@ -122,6 +122,11 @@ try {
  assert.deepEqual(audioResult.spec.workflowOrder,["local-audio"]);assert.equal(audioResult.validation.status,"local-checks-passed",JSON.stringify(audioResult.validation));
  assert(!JSON.stringify(audioResult).includes("PRIVATE_FILENAME_SENTINEL"));assert(!JSON.stringify(audioResult).includes("media.invalid"));
  console.log("PASS: production snapshot API delivers local audio-file import, playback, seek, queue and no source media");
+ const rideResponse=await postSnapshot({url:"https://fixture.invalid/ride",snapshot:'<title>Find a trip</title><main><h1>Find a trip</h1><input placeholder="Pickup location" value="PRIVATE_ROUTE_PICKUP"><input placeholder="Drop-off location" value="PRIVATE_ROUTE_DESTINATION"><button>Search</button><h2>PRIVATE_ROUTE_LABEL</h2><iframe src="https://maps.invalid/private-route"></iframe></main>',permissionConfirmed:true});
+ assert.equal(rideResponse.status,200);const rideResult=await rideResponse.json();
+ assert.deepEqual(rideResult.spec.workflowOrder,["ride"]);assert.equal(rideResult.validation.status,"local-checks-passed",JSON.stringify(rideResult.validation));
+ assert(rideResult.validation.checks.some(x=>x.name==="Local simulated trip lifecycle"&&x.passed));assert(!JSON.stringify(rideResult).includes("PRIVATE_ROUTE_"));assert(!JSON.stringify(rideResult).includes("maps.invalid"));
+ console.log("PASS: production snapshot API delivers independent simulation ride lifecycle without source locations, external map or bookings");
  const boardMarkup='<title>Kanban board</title><main><h1>Kanban board</h1><button>Add New Task</button><section><h2>To Do</h2><article><h3>UNIMPORTED_TASK</h3></article></section><section><h2>In Progress</h2></section><section><h2>Done</h2></section></main>';
  const boardResponse=await postSnapshot({url:"https://fixture.invalid/board",snapshot:boardMarkup,permissionConfirmed:true});
  assert.equal(boardResponse.status,200);

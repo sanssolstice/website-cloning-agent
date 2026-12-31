@@ -22,7 +22,7 @@ not established. A subsequent public homepage fetch was not authorized
 by the environment's safety review; no result is used and no workaround
 is attempted.
 
-| Site | Direct capture | Separate robots policy | Current core workflow coverage (offline fixtures only) | Missing before source parity |
+| Site | Direct capture | Separate robots policy | Core workflow coverage at this historical baseline (offline fixtures only) | Missing before source parity |
 | --- | --- | --- | --- | --- |
 | [YouTube](https://www.youtube.com/) | DNS unavailable | root not disallowed | Native video player with original silent demonstration clips, seek, speed, captions, queue, search, saved clips | actual public layout, source navigation and video-specific metadata/behavior |
 | [Spotify](https://open.spotify.com/) | DNS unavailable | root not disallowed | Local non-musical test audio, playback controls, playlist creation/editing and persistence; independent local audio-file import and queue | source menu, full library navigation, licensed catalog unavailable |
@@ -353,3 +353,75 @@ Five independently authored alternatives tested locally; original eight
 live sites still 0/8 verified. Next: independently authored simulated ride,
 commerce catalog and social feed; then improve broader source fidelity
 and operator-managed model integration.
+
+### Independent simulated ride application: QuickRide (31 Dec)
+
+MIT [QuickRide](https://github.com/asif-khan-2k19/QuickRide), pinned source
+commit `5b334534080c9d1635066840e82f8e378cffd507`. This is **not Uber**.
+The benchmark uses the reviewed actual passenger screen and its four
+component files (Button, LocationSuggestions, SelectVehicle, RideDetails).
+The preparation script checks SHA256 of all 13 selected source/license/
+lock/config files. It replaces only external dependency boundaries with
+local synthetic stubs: no source authentication, sidebar, socket server,
+maps/geolocation, actual booking, messaging, source vehicle images or
+external font/spinner. No original map/artwork is used. Build is isolated
+from the agent's dependencies; no source server or backend is run. The
+reviewed original fare function is evaluated with a fixed mock distance
+6 km and 20 min: Car ₹200, Auto ₹130, Bike ₹98. Its values are not used as
+the reconstruction's fare rules.
+
+In a genuine browser with an exact synthetic origin and an allowlisted
+built fixture, the source successfully selects two suggestions, quotes
+the fixed test distance/time, picks a car, confirms, shows looking for
+drivers, cancels and resets. No network left the fixture and no runtime
+errors occurred. Before adaptation, the actual previous agent returned
+generic content/collection with `local-checks-passed`, yet no trip flow.
+The new classifier requires two distinct exposed pickup/drop-off fields
+and an explicit visible trip heading in a common containing panel;
+credentials, hidden fields or a generic address form do not qualify.
+Recognized surfaces redact source location input values, hidden route
+labels, suggestions, source links/maps, metadata and records before
+planning. The model is not called for this workflow.
+
+The independent renderer offers predefined fictional places, local search
+and selection, same-place validation, independent transparent sample
+fares, three vehicle choices, confirm, simulated matching/start/finish,
+cancellation and locally persisted fixed IDs/stages. Invalid or tampered
+state resets safely, free-text typed addresses are not persisted. The
+map is a schematic, not navigation. No geolocation, source map, actual
+riders/drivers, OTP, payment, dispatch, source fare rule or remote
+persistence is implemented. All 17 local checks and independent
+source-vs-generated core actions passed. Source geometry at 1440 and
+390 viewport: x0/y0, full viewport width, height248px. Generated x0/y0,
+same width, height247px; white panel, 16px body, 24px heading, black/white
+primary action colors agree. That is panel-level measured agreement,
+not screenshot/pixel equivalence, and source assets/whole map workspace
+are intentionally absent. Output additional simulation transitions were
+not observed in the source browser and are not source parity claims.
+
+Reproduce using exact reviewed source on a disposable directory:
+
+```sh
+node scripts/prepare-quickride-holdout.mjs /tmp/quickride-source /tmp/quickride-test
+(cd /tmp/quickride-test && npm ci --ignore-scripts && node node_modules/vite/bin/vite.js build)
+RECON_CHROMIUM_PATH=/path/to/chromium CHROMIUM_PATH=/path/to/chromium \
+  node scripts/benchmark-quickride-holdout.mjs /tmp/quickride-test/dist
+```
+
+The fixture's older upstream tooling is external and test-only. It is not
+part of the shipped dependency set. Do not deploy it. Original baseline
+was tested against the previous agent; `--baseline` on the current agent
+ablates the new ride structure to reproduce the generic collection choice.
+Six independently authored alternatives now compared locally; **0/8
+original live sites verified**. Next: independent licensed commerce catalog
+and social feed; then richer source-first fidelity and model/BYOK workflow.
+
+31 Dec 09:01 checkpoint regression evidence: 73/73 unit checks, 24/24
+deterministic planner cases, setup/lint/build, 41 browser check groups,
+18 production API groups, exact prepared-source rebuild and holdout,
+npm audit zero known vulnerabilities in the agent passed. An initial
+concurrent full browser run failed the existing offline task-list immediate
+reload check (checkbox missing after reload); isolated full rerun passed
+unchanged, and 20 further fresh file-origin task create/check/reload/
+clear/reload trials passed. Cause of that isolated failure was not
+established. Independent CI for this commit remains required.

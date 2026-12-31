@@ -9,6 +9,7 @@ All exports use independent controlled code; stored state belongs to the export.
 | Capability | Independent behavior | Evidence before this revision | Not reconstructed |
 | --- | --- | --- | --- |
 | Music | Original synthetic audio, player/seek, playlist CRUD, queue, repeat/shuffle, favorites | Browser fixtures (Linux/Windows) | Actual songs, artist catalog, recommendations, accounts |
+| Ride planner | Bounded fictional place selection, three independent sample fares, simulated booking lifecycle and reload | [Pinned QuickRide passenger screen](eight-site-benchmark.md), actual browser source comparison and production snapshot tests | Real maps, geolocation, source fare rules, live driver and OTP, dispatch, payments |
 | Commerce | Catalog search, category filter, details, quantity, cart, demo order | [Books to Scrape, Linux/Windows](verified-examples.md) | Real prices, inventory, payment, orders |
 | Tasks | Empty local task list, create/complete/delete, filters and bulk actions | [TodoMVC, Linux](verified-examples.md) | Existing tasks, user accounts, original app state |
 | Documents | Nested pages, paragraph/heading/checklist editing, block reorder/delete and local reload | Original browser and production snapshot fixtures | Source page content, database blocks, rich text, collaboration, cloud sync |
@@ -29,7 +30,7 @@ All exports use independent controlled code; stored state belongs to the export.
 
 Latest confirmed historical baseline for these capabilities: [CI run 52511734301](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52511734301), commit `d9af25cd42bcd95d748d01099add807443e5caa7`. Subsequent commits need their own independent CI result. Standard install, unit, browser, API and build regressions run on Windows and Linux; only bookstore is a direct live gate on Windows. The optional isolated renderer is Linux Docker only. macOS has not been independently verified.
 
-Latest already-confirmed independent regression for the prior CHATZ checkpoint: [CI 52782178604](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52782178604), commit `4fc3e72` (all three jobs on exact rerun). Four licensed independent locally rendered alternatives have measured comparisons; none is a live original eight-site pass.
+Latest already-confirmed independent regression for the prior CHATZ checkpoint: [CI 52782178604](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52782178604), commit `4fc3e72` (all three jobs on exact rerun). Six licensed independent locally rendered alternatives have measured comparisons; none is a live original eight-site pass. Latest prior exact CI [52864179039](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52864179039) passed for `6b1f9e8` (Linux, Windows, isolated renderer).
 
 ## Failure behavior
 

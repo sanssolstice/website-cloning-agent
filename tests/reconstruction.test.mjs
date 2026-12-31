@@ -113,7 +113,7 @@ test("semantic collection records enable independent composable navigation",()=>
  const records=Array.from({length:9},(_,i)=>({label:"Sample "+i,group:i<4?"North":"South"}));
  const spec=inferSpec({url:"https://example.com/collections",title:"Reference",headings:["Heading"],records});
  assert.equal(spec.profile,"content");
- assert.deepEqual(spec.extensions,{localAudio:false,videoPlayer:false,documents:false,blockEditor:false,chat:false,faq:false,disclosures:[],sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
+ assert.deepEqual(spec.extensions,{ride:false,localAudio:false,videoPlayer:false,documents:false,blockEditor:false,chat:false,faq:false,disclosures:[],sortable:false,grouped:true,paginated:true,detailView:true,conversions:[],checklist:[],taskList:false,kanban:false,tabs:[],calculator:false,tableColumns:[]});
  assert.equal(spec.content.headings.length,9);
  assert(spec.capabilities.some(c=>c.id==="pagination"&&c.basis==="inferred"));
  assert.equal(inferSpec({url:"https://example.com",title:"Music playlists",records}).extensions.detailView,false);
@@ -390,7 +390,7 @@ test("single-case model benchmark calls only the selected synthetic fixture",asy
  try{
   const {stdout}=await run(process.execPath,[script,"--provider","--case=converter-guide"],{env,timeout:15000});
   const result=JSON.parse(stdout.trim().split(/\n/).at(-1));
-  assert.equal(result.fixtures,23);assert.equal(result.baselineCapabilitiesCorrect,23);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
+  assert.equal(result.fixtures,24);assert.equal(result.baselineCapabilitiesCorrect,24);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
   assert.match(requests[0].messages[1].content,/Unit converter/);
   await assert.rejects(run(process.execPath,[script,"--provider","--case=unknown"],{env,timeout:15000}));
   const baseline=await run(process.execPath,[script],{env,timeout:15000});
@@ -788,4 +788,15 @@ test("local audio import requires structural evidence and excludes source files 
  assert.equal(inferSpec({...e,audioGeometry:{desktop:{...e.audioGeometry.desktop,width:9000}}}).audioGeometry.desktop,null);
  let calls=0;const plan=await planReconstruction(e,{env:{RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock"},fetchImpl:async()=>{calls++;throw Error("unexpected");}});
  assert.equal(calls,0);const result=renderStandalone(e,plan);assert(!result.html.includes("Private-looking"));assert(result.html.includes("Local audio files"));assert(result.html.includes("media-src blob:"));
+});
+
+test("ride planner requires structural pair, redacts captured private-looking location data and bypasses model",async()=>{
+ const e={url:"https://example.test/trips?location=secret",title:"Find a trip",rideForm:true,headings:["Find a trip","PRIVATE_ROUTE_SENTINEL"],description:"PRIVATE_ROUTE_SENTINEL",records:[{label:"PRIVATE_ROUTE_SENTINEL"}],checklist:["PRIVATE_ROUTE_SENTINEL","Another value"],tabs:["PRIVATE_ROUTE_SENTINEL","Other"],rideGeometry:{desktop:{viewport:1440,left:0,width:1440,top:0,background:"rgb(255, 255, 255)",text:"rgb(0, 0, 0)"},mobile:{viewport:390,left:0,width:390,top:0}}};
+ const s=inferSpec(e);assert(s.extensions.ride);assert.deepEqual(s.workflowOrder,["ride"]);assert.deepEqual(s.content.records,[]);assert.equal(s.content.description,"");assert.deepEqual(s.content.headings,[]);assert(!JSON.stringify(s).includes("PRIVATE_ROUTE_SENTINEL"));
+ assert.equal(s.rideGeometry.desktop.background,"#ffffff");
+ for(const patch of [{rideForm:false},{title:"Account ride planner"},{title:"Welcome"},{interfaceLimits:{credentialFields:1}},{visibleVideoCount:1,videoPlayerCount:1}])assert(!inferSpec({...e,...patch}).extensions.ride);
+ assert.equal(inferSpec({...e,rideGeometry:{desktop:{...e.rideGeometry.desktop,width:20000}}}).rideGeometry.desktop,null);
+ let calls=0;const plan=await planReconstruction(e,{env:{RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock"},fetchImpl:async()=>{calls++;throw Error("unexpected");}});
+ assert.equal(calls,0);assert(!renderStandalone(e,plan).html.includes("PRIVATE_ROUTE_SENTINEL"));
+ assert(renderStandalone(e,plan).html.includes("Local schematic map"));
 });
