@@ -138,12 +138,6 @@ try {
  assert.deepEqual(rideResult.spec.workflowOrder,["ride"]);assert.equal(rideResult.validation.status,"local-checks-passed",JSON.stringify(rideResult.validation));
  assert(rideResult.validation.checks.some(x=>x.name==="Local simulated trip lifecycle"&&x.passed));assert(!JSON.stringify(rideResult).includes("PRIVATE_ROUTE_"));assert(!JSON.stringify(rideResult).includes("maps.invalid"));
  console.log("PASS: production snapshot API delivers independent simulation ride lifecycle without source locations, external map or bookings");
- const socialMarkup='<title>Feed</title><nav><a href="/">Feed</a><a href="/compose">Compose</a><a href="/profile/PRIVATE_SOCIAL_ID">Profile</a></nav><main>'+[1,2].map(n=>'<article><h2>PRIVATE_SOCIAL_AUTHOR_'+n+'</h2><p>PRIVATE_SOCIAL_BODY</p><button>Like</button><button>Bookmark</button><button>Repost</button><a href="/post/PRIVATE_SOCIAL_ID">Reply to this post</a></article>').join('')+'</main>';
- const socialResponse=await postSnapshot({url:"https://fixture.invalid/social",snapshot:socialMarkup,permissionConfirmed:true});
- assert.equal(socialResponse.status,200);const socialResult=await socialResponse.json();
- assert(isDashboardResult(socialResult),"Social result must pass the actual dashboard decoder");assert.deepEqual(socialResult.spec.workflowOrder,["social"]);assert.equal(socialResult.validation.status,"local-checks-passed",JSON.stringify(socialResult.validation));
- assert(!JSON.stringify(socialResult).includes("PRIVATE_SOCIAL_"));assert(socialResult.validation.checks.some(x=>x.name==="Composed post survives reload"&&x.passed));
- console.log("PASS: production snapshot API delivers local social engagement, composition, reload and privacy-safe dashboard result");
  const boardMarkup='<title>Kanban board</title><main><h1>Kanban board</h1><button>Add New Task</button><section><h2>To Do</h2><article><h3>UNIMPORTED_TASK</h3></article></section><section><h2>In Progress</h2></section><section><h2>Done</h2></section></main>';
  const boardResponse=await postSnapshot({url:"https://fixture.invalid/board",snapshot:boardMarkup,permissionConfirmed:true});
  assert.equal(boardResponse.status,200);
@@ -338,7 +332,9 @@ try {
   await page.getByLabel("Public website URL").fill("https://fixture.invalid/documents-ui");
   await page.getByLabel("Rendered HTML file (512 KiB max)").setInputFiles({name:"editor.html",mimeType:"text/html",buffer:Buffer.from('<title>Document editor</title><main><h1>Document editor</h1><button>New page</button><button>Add block</button><div contenteditable="true">PRIVATE_SOURCE_DOCUMENT</div></main>')});
   await page.getByRole("checkbox",{name:"I have permission and confirm this is public, nonsensitive content."}).check();
+  const docReply=page.waitForResponse(r=>r.url()===base+"/api/reconstruct"&&r.request().method()==="POST");
   await page.getByRole("button",{name:"Reconstruct",exact:true}).click();
+  assert.equal((await docReply).status(),200,"Document dashboard reconstruction request must succeed");
   await page.getByRole("heading",{name:"Document editor · content prototype",exact:true}).waitFor({timeout:60000});
   assert(await page.getByRole("heading",{name:"Local verification: local-checks-passed",exact:true}).isVisible());
   const documentFrame=page.frameLocator("iframe");
@@ -540,3 +536,27 @@ try {
  if(server.exitCode===null&&server.signalCode===null)server.kill("SIGTERM");
  await stopped;
 }
+
+// Keep the social holdout in a separate production process: the previous
+// end-to-end suite already consumes the 20-job rolling admission budget.
+// Do not change or bypass the production limit to make a longer suite pass.
+const socialProbe=createServer();await new Promise(r=>socialProbe.listen(0,"127.0.0.1",r));
+const socialPort=socialProbe.address().port;await new Promise(r=>socialProbe.close(r));
+const socialBase="http://127.0.0.1:"+socialPort;
+const socialServer=spawn(process.execPath,["node_modules/next/dist/bin/next","start","--hostname","127.0.0.1","--port",String(socialPort)],{env:{...process.env,RECON_MODEL_ENABLED:"0",RECON_DYNAMIC_ENABLED:"0",RECON_CHROMIUM_PATH:process.env.CHROMIUM_PATH||process.env.RECON_CHROMIUM_PATH||""},stdio:["ignore","pipe","pipe"]});
+const socialStopped=new Promise(r=>socialServer.once("close",r));let socialLog="";socialServer.stdout.on("data",x=>socialLog+=x);socialServer.stderr.on("data",x=>socialLog+=x);
+try{
+ for(let i=0;;i++){if(socialServer.exitCode!==null||socialServer.signalCode!==null||i===200)throw Error("Social production server startup failed: "+socialLog);try{await fetch(socialBase,{redirect:"manual"});break;}catch{await new Promise(r=>setTimeout(r,100));}}
+ const postSnapshot=body=>fetch(socialBase+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json","X-Recon-Input":"snapshot"},body:JSON.stringify(body)});
+ const socialMarkup='<title>Feed</title><nav><a href="/">Feed</a><a href="/compose">Compose</a><a href="/profile/PRIVATE_SOCIAL_ID">Profile</a></nav><main>'+[1,2].map(n=>'<article><h2>PRIVATE_SOCIAL_AUTHOR_'+n+'</h2><p>PRIVATE_SOCIAL_BODY</p><button>Like</button><button>Bookmark</button><button>Repost</button><a href="/post/PRIVATE_SOCIAL_ID">Reply to this post</a></article>').join('')+'</main>';
+ const socialResponse=await postSnapshot({url:"https://fixture.invalid/social",snapshot:socialMarkup,permissionConfirmed:true});
+ assert.equal(socialResponse.status,200);const socialResult=await socialResponse.json();
+ assert(isDashboardResult(socialResult),"Social result must pass the actual dashboard decoder");assert.deepEqual(socialResult.spec.workflowOrder,["social"]);assert.equal(socialResult.validation.status,"local-checks-passed",JSON.stringify(socialResult.validation));
+ assert(!JSON.stringify(socialResult).includes("PRIVATE_SOCIAL_"));assert(socialResult.validation.checks.some(x=>x.name==="Composed post survives reload"&&x.passed));
+ console.log("PASS: production snapshot API delivers local social engagement, composition, reload and privacy-safe dashboard result");
+ // The preceding successful job counts toward the unchanged limit.
+ const denyPrivate=()=>fetch(socialBase+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:"http://127.0.0.1"})});
+ for(let i=0;i<19;i++){const r=await denyPrivate();assert.equal(r.status,400);assert.match(await r.text(),/Private or special-use/);}
+ const capped=await denyPrivate();assert.equal(capped.status,429);assert.equal(capped.headers.get("Retry-After"),"60");
+ console.log("PASS: real production 20-job rolling limit preserved; isolated social verification does not weaken admission");
+}finally{if(socialServer.exitCode===null&&socialServer.signalCode===null)socialServer.kill("SIGTERM");await socialStopped;}

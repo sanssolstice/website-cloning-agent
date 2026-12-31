@@ -612,3 +612,17 @@ advanced features, source ranking, visual fidelity beyond measured boxes,
 generalization and real-model quality remain separate release gates.
 ShopSphere exact commit CI [52926309844](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52926309844)
 completed successfully.
+
+Final regression evidence: 75/75 unit tests, 24/24 deterministic planning
+fixtures, setup, lint, production build, 43 browser PASS groups, 21
+production API PASS groups, 17/17 social checks and the real standalone
+and editable loopback export checks passed. The first integrated API
+run passed the new social endpoint but timed out at the existing
+document dashboard test after exceeding the intended per-process
+request budget. The social test now runs in a fresh production server
+process after the existing suite; the original document assertions are
+unchanged. An additional real request test verifies the 20-job rolling
+limit and HTTP 429 with Retry-After on the next request. No product
+admission limit or validation tolerance was relaxed. Production dependency
+audit found zero known vulnerabilities. Independent CI for this exact
+revision remains pending until GitHub reports its own run.
