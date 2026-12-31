@@ -525,3 +525,90 @@ The holdout supports `--offline-export` for the extra file/server checks
 and `--comparison=/path/to/explicit-output.png` for a labeled actual
 browser screenshot of source and generated landing/catalog. This snapshot
 comparison does not count as a live URL test of Amazon.
+
+## 31 Dec — independent social feed (Instagram-style feature family)
+
+[Open Social](https://github.com/ItsRealAJ/OpenSocial/tree/8f15d09554be96a9f779c72ea394243233c7c852),
+MIT, exact commit `8f15d09554be96a9f779c72ea394243233c7c852`.
+It is an independent X-style vertical feed, not Instagram. The demo
+adapter really ranks locally seeded fictional posts and updates its
+in-memory engagement rows. No source credentials, Supabase configuration,
+seed command, real identities, remote publishing, source photos, source
+video/audio or external media were used. We removed Google-font loading,
+disabled remote image hosts, replaced source image/video URLs with
+original neutral SVG and silent synthetic video, and blocked every
+non-loopback browser request. Source font and media measurements therefore
+refer to this deliberately modified, licensed demo, not its remote assets.
+
+The pinned source's original npm lock failed clean installation on npm
+11.21.3 (missing `@emnapi/runtime@1.11.3` and
+`@emnapi/core@1.11.3`). An isolated `npm install --ignore-scripts`
+repaired its lock without changing package.json or source app logic.
+Repaired lock SHA256:
+`d291e219ea743d81ba0bd57fa4f7e7cba67d57f03bc7726f00aa51297df28f5c`.
+This prerequisite is disclosed rather than treating the upstream package
+as a pristine reproducible installation. Node 24.24.0 was used.
+
+The actual source Chromium demo rendered 25 posts; the previous agent
+commit `a5aeb2a` recognized only generic collection navigation and no
+social workflow from a rendered snapshot. Source UI checks used real
+local requests and responses: like, bookmark, repost, reload with
+persisted engagement in the same source process, reply, compose, and
+view the composed post on the local profile. All seven passed with zero
+external browser requests. No server restart persistence is claimed.
+
+Generalized capture now requires at least two independent article regions
+with explicit like, bookmark/save and reply/comment controls, plus visible
+Feed/Home, Compose/New Post and Profile navigation; optional repost is
+recognized separately. Only fixed functional labels, bounded counts and
+numeric box/color measurements survive capture, never source author names,
+post text, profile links, engagement counts, source media or scores.
+Recognized feed plans stay deterministic and local even with a model
+configured. Credential-bearing surfaces cannot activate this renderer.
+
+The output is an independently authored offline social feed with original
+sample authors/posts, local like, bookmark, repost toggles, saved filter,
+local reply/compose/profile, validated bounded browser storage, inert
+user text and no outbound network. Source's recommendation ranking,
+actual follows, share, mute, report, media playback, uploads, account and
+backend behavior are NOT reconstructed. The output has a distinct explicit
+local-only label instead of source branding. State persists across local
+reload but is not synchronized or delivered remotely.
+
+| Measurement | Source desktop 1440×900 | Generated | Source mobile 390×844 | Generated |
+| --- | --- | --- | --- | --- |
+| First post x/y/w/h | 240/0/1200/900 | matches within 2px | 0/0/390/844 | matches within 2px |
+| Post background | #000000 | #000000 | #000000 | #000000 |
+| Post text color | #e7e9ea | #e7e9ea | #e7e9ea | #e7e9ea |
+
+The comparison measures card geometry and page palette only; the
+original rail uses icons, original ranking score chips and different text
+placement. It is not a pixel-identical copy. The matched-shaped snap
+layout is applied only to consistent full-viewport cards with measured
+desktop side rail and mobile bottom nav; arbitrary cards are not credited
+as geometrically matched. All 17 local browser checks passed, plus the
+actual downloaded standalone HTML mobile compose/reload with no outbound
+requests.
+
+Reproduction (run on an isolated local computer without source credentials):
+```sh
+git clone https://github.com/ItsRealAJ/OpenSocial.git /tmp/opensocial
+git -C /tmp/opensocial checkout --detach 8f15d09554be96a9f779c72ea394243233c7c852
+node scripts/prepare-opensocial-holdout.mjs /tmp/opensocial
+cd /tmp/opensocial
+npm install --ignore-scripts --no-audit --no-fund
+env -u NEXT_PUBLIC_SUPABASE_URL -u NEXT_PUBLIC_SUPABASE_ANON_KEY \
+  -u SUPABASE_SERVICE_ROLE_KEY NEXT_TELEMETRY_DISABLED=1 \
+  npm run dev -- --hostname 127.0.0.1 --port 3743
+```
+In another terminal in this agent repository:
+```sh
+CHROMIUM_PATH=/path/to/chromium RECON_CHROMIUM_PATH=/path/to/chromium \
+  node scripts/benchmark-opensocial-holdout.mjs http://127.0.0.1:3743
+```
+Eight independently authored alternative sources have now been checked
+locally. **0/8 original live URLs verified.** Actual original site access,
+advanced features, source ranking, visual fidelity beyond measured boxes,
+generalization and real-model quality remain separate release gates.
+ShopSphere exact commit CI [52926309844](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52926309844)
+completed successfully.

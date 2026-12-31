@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
+import {isDashboardResult} from "../lib/reconstruction/dashboard-response.mjs";
 import {colorHex} from "../lib/reconstruction/spec.mjs";
 import { createServer } from "node:net";
 import { request as httpRequest } from "node:http";
@@ -137,6 +138,12 @@ try {
  assert.deepEqual(rideResult.spec.workflowOrder,["ride"]);assert.equal(rideResult.validation.status,"local-checks-passed",JSON.stringify(rideResult.validation));
  assert(rideResult.validation.checks.some(x=>x.name==="Local simulated trip lifecycle"&&x.passed));assert(!JSON.stringify(rideResult).includes("PRIVATE_ROUTE_"));assert(!JSON.stringify(rideResult).includes("maps.invalid"));
  console.log("PASS: production snapshot API delivers independent simulation ride lifecycle without source locations, external map or bookings");
+ const socialMarkup='<title>Feed</title><nav><a href="/">Feed</a><a href="/compose">Compose</a><a href="/profile/PRIVATE_SOCIAL_ID">Profile</a></nav><main>'+[1,2].map(n=>'<article><h2>PRIVATE_SOCIAL_AUTHOR_'+n+'</h2><p>PRIVATE_SOCIAL_BODY</p><button>Like</button><button>Bookmark</button><button>Repost</button><a href="/post/PRIVATE_SOCIAL_ID">Reply to this post</a></article>').join('')+'</main>';
+ const socialResponse=await postSnapshot({url:"https://fixture.invalid/social",snapshot:socialMarkup,permissionConfirmed:true});
+ assert.equal(socialResponse.status,200);const socialResult=await socialResponse.json();
+ assert(isDashboardResult(socialResult),"Social result must pass the actual dashboard decoder");assert.deepEqual(socialResult.spec.workflowOrder,["social"]);assert.equal(socialResult.validation.status,"local-checks-passed",JSON.stringify(socialResult.validation));
+ assert(!JSON.stringify(socialResult).includes("PRIVATE_SOCIAL_"));assert(socialResult.validation.checks.some(x=>x.name==="Composed post survives reload"&&x.passed));
+ console.log("PASS: production snapshot API delivers local social engagement, composition, reload and privacy-safe dashboard result");
  const boardMarkup='<title>Kanban board</title><main><h1>Kanban board</h1><button>Add New Task</button><section><h2>To Do</h2><article><h3>UNIMPORTED_TASK</h3></article></section><section><h2>In Progress</h2></section><section><h2>Done</h2></section></main>';
  const boardResponse=await postSnapshot({url:"https://fixture.invalid/board",snapshot:boardMarkup,permissionConfirmed:true});
  assert.equal(boardResponse.status,200);

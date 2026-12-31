@@ -808,3 +808,12 @@ test("rich catalog requires public controls, matched categories and bounded geom
  let calls=0;const plan=await planReconstruction(e,{env:{RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://mock.example/v1",RECON_MODEL_NAME:"mock"},fetchImpl:async()=>{calls++;throw Error("unexpected");}});
  assert.equal(calls,0);const output=renderStandalone(e,plan);assert(output.html.includes("Preview simulated checkout"));assert(!output.html.includes("987.65"));assert.equal(output.spec.planning.modelAttempted,false);
 });
+test("social evidence selects local-only feed, never source posts or identities",async()=>{
+ const e={url:"https://example.com",title:"Private author names",headings:["Secret post"],records:[{label:"Do not export this post"}],links:[{label:"Private profile",href:"/profile/source-user"}],socialSignals:{postCount:3,like:true,bookmark:true,reply:true,compose:true,repost:true}};
+ const plan=await planReconstruction(e,{env:{RECON_MODEL_ENABLED:"1"},fetchImpl:()=>{throw Error("Unexpected provider");}});
+ assert.equal(plan.planning.modelAttempted,false);assert.equal(plan.extensions.social,true);assert.deepEqual(plan.workflowOrder,["social"]);assert.deepEqual(plan.content.records,[]);assert.deepEqual(plan.routes,[]);
+ const result=renderStandalone(e,plan);assert(!result.html.includes("Secret post"));assert(!result.html.includes("Do not export this post"));assert(!result.html.includes("Private profile"));assert(!result.html.includes("source-user"));
+ assert.equal(inferSpec({...e,socialSignals:{...e.socialSignals,postCount:1}}).extensions.social,undefined);
+ assert.equal(inferSpec({...e,socialSignals:{...e.socialSignals,bookmark:false}}).extensions.social,undefined);
+ assert.equal(inferSpec({...e,interfaceLimits:{credentialFields:1}}).extensions.social,undefined);
+});

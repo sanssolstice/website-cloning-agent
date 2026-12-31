@@ -31,6 +31,7 @@ See the [support and verification matrix](docs/support-matrix.md) for evidence b
 
 | Family | Independent local interactions | Not provided |
 | --- | --- | --- |
+| Social feed | Repeated post controls and feed/compose/profile navigation trigger a local synthetic feed; likes, bookmarks, replies, reposts when observed, composition, saved/local profile and reload | Source accounts/posts/media, ranking, real social delivery or sync |
 | Simulated ride planner | Fictional pickup/drop-off suggestions, local vehicle quotes, simulated confirmation/matching/start/finish/cancel, local reload | Real maps, fare rules, geolocation, drivers, OTP, dispatch, actual bookings/payments |
 | Music | Non-musical test audio, playback/seek, track search, playlist management, playlist-aware next/previous, shuffle/repeat, favorites; standalone local audio-file import and ephemeral queue when observed | Source songs/catalog/license, accounts, private APIs |
 | Commerce | Observed product labels where explicit per-card evidence exists, otherwise sample catalog; search, filters, details, cart, quantity, simulated demo order; explicitly observed catalog filter surfaces gain independent category/price/rating filters, sorts, measured responsive grid, local cart drawer and reload | Source prices/ratings, product assets, variants, real checkout, payment, inventory |

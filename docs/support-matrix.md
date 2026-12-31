@@ -8,6 +8,7 @@ All exports use independent controlled code; stored state belongs to the export.
 
 | Capability | Independent behavior | Evidence before this revision | Not reconstructed |
 | --- | --- | --- | --- |
+| Social feed | Local like, bookmark, optional repost, reply, compose, saved/profile views, validated reload storage; responsive snap feed when supported by geometry | [Pinned Open Social demo](eight-site-benchmark.md), source and output browser comparison, standalone file | Source ranking, follows, actual media, posts/accounts, remote delivery |
 | Music | Original synthetic audio, player/seek, playlist CRUD, queue, repeat/shuffle, favorites | Browser fixtures (Linux/Windows) | Actual songs, artist catalog, recommendations, accounts |
 | Ride planner | Bounded fictional place selection, three independent sample fares, simulated booking lifecycle and reload | [Pinned QuickRide passenger screen](eight-site-benchmark.md), actual browser source comparison and production snapshot tests | Real maps, geolocation, source fare rules, live driver and OTP, dispatch, payments |
 | Commerce | Catalog search, category filter, details, quantity, cart, demo order; structured filter mode with matching public category labels, synthetic price/rating filters and sorts, measured responsive grid, local cart drawer and reload | [Books to Scrape, Linux/Windows](verified-examples.md); [ShopSphere local source comparison](eight-site-benchmark.md) | Real prices/ratings, photos, variant/inventory, payment, orders |
