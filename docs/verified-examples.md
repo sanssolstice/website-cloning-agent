@@ -81,3 +81,13 @@ node scripts/benchmark-bootstrap-disclosure.mjs /tmp/bootstrap-source
 Rechecked the three W3C APG negative holdouts using freshly downloaded public HTML: combobox 1 unsupported selection control, slider 1 unsupported range control, accordion 4 unmapped disclosure controls. The existing negative harness passed unchanged; neither source form behavior nor form contents were reconstructed. Local HTML observation, not a direct URL compliance run.
 
 A separate real Next production server accepted the licensed example through the permission-confirmed snapshot API and emitted the dedicated help workflow, all three labels, verified standalone and editable-project files, deterministic planning, and no original panel text. This exercises the real HTTP entry point, not a live site capture or paid model.
+
+### Independent Bootstrap vertical pills
+
+Pinned MIT Bootstrap v5.3.8 source comparison (see
+[evidence and command](eight-site-benchmark.md)) preserves explicit
+vertical layout, disabled index and keyboard skip/wrap with a measured
+106×40 px first tab at 1440 and 390 px in source and output. Original
+panels, IDs, initial state, handlers and network are not copied. This
+component holdout is locally rendered, not a direct production URL
+or proof of arbitrary website fidelity.

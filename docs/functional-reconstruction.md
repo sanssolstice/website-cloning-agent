@@ -74,3 +74,20 @@ dashboard is temporary, corrupted or stale storage fails without overwrite.
 Not imported: original document texts, exact source schema, other tools,
 rich text, nested list indentation, collaborative editing. See the
 [official Editor.js source comparison](eight-site-benchmark.md).
+
+### Explicit standalone vertical tabs
+
+A bounded, complete ARIA tab group retains public labels only. Explicitly
+titled standalone tab examples now preserve a declared vertical orientation,
+a measured numeric list width (60–320 px), and explicit disabled indices when
+all tab/panel identifiers are uniquely linked. Disabled controls are never
+activated or included in the keyboard roving selection; at least two enabled
+tabs are required. Vertical Up/Down, horizontal Left/Right, Home/End and
+clicking operate on independent local placeholder panels. The focused vertical
+example uses a stacked list alongside one visible panel, not an unrelated
+collection layout. The capture excludes standalone tab panel descendants,
+including currently visible content, from generic evidence. Invalid
+orientation, hidden/malformed/duplicate/sensitive groups or standalone panel
+forms remain unmapped. No source initial selected state, panel body, handler,
+identifier, remote action or source JavaScript is imported. Other tab groups,
+arbitrary state transitions and pixel-perfect parity remain unverified.

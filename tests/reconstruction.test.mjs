@@ -340,6 +340,18 @@ test("tab module accepts only bounded complete nonsensitive labels; limitations 
  for(const tabs of [["Overview","Overview"],["Overview","Account"],["Overview","<markup>"],["Overview","x@example.com"]])assert.deepEqual(inferSpec({...e,tabs}).extensions.tabs,[]);
 });
 
+test("vertical tab metadata is bounded and invalid disabled groups never become active",()=>{
+ const e={url:"https://example.test/tabs",title:"Vertical tabs",tabs:["Start","Disabled item","Finish"],tabOrientation:"vertical",disabledTabIndices:[1],tabWidth:108};
+ const spec=inferSpec(e);
+ assert.deepEqual(spec.extensions.tabs,e.tabs);
+ assert.equal(spec.extensions.tabOrientation,"vertical");assert.deepEqual(spec.extensions.disabledTabIndices,[1]);assert.equal(spec.extensions.tabWidth,108);
+ assert.deepEqual(spec.workflowOrder,["tabs"]);assert.equal(spec.extensions.focusedTabs,true);
+ for(const patch of [{disabledTabIndices:[-1]},{disabledTabIndices:[3]},{disabledTabIndices:[1,1]},{disabledTabIndices:[0,1]},{disabledTabIndices:["1"]},{disabledTabIndices:null},{tabOrientation:"diagonal"},{title:"Customer account"}]){
+  const rejected=inferSpec({...e,...patch});assert.deepEqual(rejected.extensions.tabs,[]);assert.equal(rejected.extensions.disabledTabIndices,undefined);
+ }
+ for(const tabWidth of [0,321,"108",108.4])assert.equal(inferSpec({...e,tabWidth}).extensions.tabWidth,undefined);
+});
+
 test("setup check reports missing Chromium without exposing configured provider keys",async()=>{
  const {spawnSync}=await import("node:child_process");
  const {mkdtempSync,rmSync}=await import("node:fs");

@@ -664,3 +664,28 @@ contracts; headed Windows terminal interaction and real operator inference
 remain unverified.
 
 2027-01-01 extension: [Bootstrap v5.3.8](https://github.com/twbs/bootstrap/tree/25aa8cc0b32f0d1a54be575347e6d84b70b1acd7) independent MIT documentation component holdout. This tests cross-family independent accordion controls, not a ninth service or an original-eight direct capture. Old zero-topic plan reproduced; explicit public labels recovered, independent multiple-open/close keyboard behavior passed 1440 and 390 px; only local generated placeholder panel bodies, no original content/initial state. Source control geometry 1438×52 and 388×52, generated 1406×52 and 368×52. See `scripts/benchmark-bootstrap-disclosure.mjs`. Previous BYOK commit 7f5db4f exact [CI](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52992925431) independently passed Linux regression, Windows portability and isolated renderer. Original eight remain 0/8 verified.
+
+## January 1, 18:00 IST checkpoint — independently authored vertical tabs
+
+Exact preceding revision `5766d3da57163016d099e99447967f3fd1fdc4b2`
+passed all three [independent CI jobs](https://github.com/sanssolstice/website-cloning-agent/actions/runs/53113768543).
+New independent MIT Bootstrap v5.3.8 vertical pills documentation example,
+pinned `25aa8cc0b32f0d1a54be575347e6d84b70b1acd7`; script verifies source commit,
+license, exact tracked example/CSS/JS hashes. The source example includes an
+explicit disabled tab, which caused the old pipeline to return zero tabs.
+The unchanged upstream example and generated output are separately opened in
+offline Chromium. Both pass click, keyboard Down skips disabled, Home selects
+first, Up wraps to last, disabled remains unavailable, and side-by-side
+vertical layout. Source and generated first control measured 106×40 px at
+1440 and 390 px; this measures one box, not full pixel parity. Only public
+labels, orientation, disabled indices and bounded list width survive; source
+panel bodies, IDs, source JS and initial state do not. Source is a licensed
+documentation component holdout, not another production app or one of the
+original eight. Reproduce:
+```sh
+git clone --depth 1 --branch v5.3.8 https://github.com/twbs/bootstrap.git /tmp/bootstrap-source
+RECON_CHROMIUM_PATH=/path/to/chromium node scripts/benchmark-bootstrap-tabs.mjs /tmp/bootstrap-source
+```
+Eight licensed independently authored application alternatives have been
+locally compared, **0/8 original live URLs verified**. No paid inference,
+source accounts, private data or original service access implied.

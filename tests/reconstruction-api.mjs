@@ -562,9 +562,15 @@ try{
  assert(exclusive.validation.checks.some(c=>c.name==="Exclusive keyboard disclosure activation"&&c.passed));
  assert(!JSON.stringify(exclusive).includes("PRIVATE_API_"));
  console.log("PASS: production snapshot API preserves exclusive disclosure behavior, no source body or group identifier");
- // Both preceding successful jobs count toward the unchanged limit.
+ const verticalMarkup='<title>Vertical tabs</title><style>[role=tablist]{display:flex;flex-direction:column;width:108px}</style><main><h1>Vertical tabs</h1><div role="tablist" aria-orientation="vertical"><button role="tab" id="PRIVATE_A" aria-controls="PRIVATE_P1">Overview</button><button role="tab" id="PRIVATE_B" aria-controls="PRIVATE_P2" disabled>Unavailable</button><button role="tab" id="PRIVATE_C" aria-controls="PRIVATE_P3">Examples</button></div><section id="PRIVATE_P1" role="tabpanel" aria-labelledby="PRIVATE_A"><h3>PRIVATE_BODY_A</h3></section><section id="PRIVATE_P2" role="tabpanel" aria-labelledby="PRIVATE_B"><h3>PRIVATE_BODY_B</h3></section><section id="PRIVATE_P3" role="tabpanel" aria-labelledby="PRIVATE_C"><h3>PRIVATE_BODY_C</h3></section></main>';
+ const verticalResponse=await postSnapshot({url:"https://fixture.invalid/tabs",permissionConfirmed:true,snapshot:verticalMarkup});
+ assert.equal(verticalResponse.status,200);const vertical=await verticalResponse.json();
+ assert(isDashboardResult(vertical));assert.deepEqual(vertical.spec.workflowOrder,["tabs"]);assert.equal(vertical.spec.extensions.tabOrientation,"vertical");assert.deepEqual(vertical.spec.extensions.disabledTabIndices,[1]);assert.equal(vertical.spec.extensions.tabWidth,108);
+ assert.equal(vertical.validation.status,"local-checks-passed",JSON.stringify(vertical.validation));assert(vertical.validation.checks.some(c=>c.name==="Disabled tabs cannot be activated"&&c.passed));assert(!JSON.stringify(vertical).includes("PRIVATE_"));
+ console.log("PASS: production snapshot API vertical tabs with disabled control, numeric layout and no original panels");
+ // All three preceding successful jobs count toward the unchanged limit.
  const denyPrivate=()=>fetch(socialBase+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:"http://127.0.0.1"})});
- for(let i=0;i<18;i++){const r=await denyPrivate();assert.equal(r.status,400);assert.match(await r.text(),/Private or special-use/);}
+ for(let i=0;i<17;i++){const r=await denyPrivate();assert.equal(r.status,400);assert.match(await r.text(),/Private or special-use/);}
  const capped=await denyPrivate();assert.equal(capped.status,429);assert.equal(capped.headers.get("Retry-After"),"60");
  console.log("PASS: real production 20-job rolling limit preserved; isolated social/disclosure verification does not weaken admission");
 }finally{if(socialServer.exitCode===null&&socialServer.signalCode===null)socialServer.kill("SIGTERM");await socialStopped;}

@@ -323,6 +323,25 @@ const invalidTabs=await observeHtml(tabMarkup.replace("Examples</button>","Accou
 assert.deepEqual(invalidTabs.tabs,[]);assert.equal(invalidTabs.interfaceLimits.unmappedTabGroups,1);
 console.log("PASS: source ARIA tab recognition, accessible click and keyboard switching, sensitive groups excluded, missing source behaviors explicitly reported");
 
+const verticalMarkup='<title>Vertical tabs</title><style>[role=tablist]{display:flex;flex-direction:column;width:110px}</style><main><h1>Vertical tabs</h1><div role="tablist" aria-orientation="vertical">'+["Start","Unavailable","Finish"].map((label,i)=>'<button id="PRIVATE_TAB_'+i+'" role="tab" aria-controls="PRIVATE_PANEL_'+i+'" aria-selected="'+(i===0)+'" '+(i===1?'disabled':'')+'>'+label+'</button>').join("")+'</div>'+[0,1,2].map(i=>'<section role="tabpanel" id="PRIVATE_PANEL_'+i+'" aria-labelledby="PRIVATE_TAB_'+i+'"><h3>PRIVATE_BODY_'+i+'</h3><button>PRIVATE_ACTION_'+i+'</button></section>').join("")+'</main>';
+const verticalEvidence=await observeHtml(verticalMarkup,"https://fixture.invalid/tabs");
+assert.deepEqual(verticalEvidence.tabs,["Start","Unavailable","Finish"]);assert.equal(verticalEvidence.tabOrientation,"vertical");assert.deepEqual(verticalEvidence.disabledTabIndices,[1]);assert.equal(verticalEvidence.tabWidth,110);
+assert(!JSON.stringify(verticalEvidence).includes("PRIVATE_"));
+const verticalResult=renderStandalone(verticalEvidence);assert.deepEqual(verticalResult.spec.workflowOrder,["tabs"]);assert(!verticalResult.html.includes("PRIVATE_"));
+const verticalReport=await verifyStandalone(verticalResult);assert.equal(verticalReport.status,"local-checks-passed",JSON.stringify(verticalReport));assert(verticalReport.checks.some(c=>c.name==="Disabled tabs cannot be activated"&&c.passed));assert(verticalReport.checks.some(c=>c.name==="Vertical keyboard moves to the next enabled tab"&&c.passed));
+for(const malformed of [
+ verticalMarkup.replace('aria-orientation="vertical"','aria-orientation="diagonal"'),
+ verticalMarkup.replace('aria-labelledby="PRIVATE_TAB_1"','aria-labelledby="wrong"'),
+ verticalMarkup.replace('id="PRIVATE_TAB_2"','id="PRIVATE_TAB_1"'),
+ verticalMarkup.replace('>Unavailable</button>','>Account</button>'),
+ verticalMarkup.replace('disabled>Unavailable','hidden disabled>Unavailable'),
+ verticalMarkup.replace('<h3>PRIVATE_BODY_1</h3>','<form><input aria-label="PRIVATE_INPUT"></form>'),
+ verticalMarkup.replace('Vertical tabs</title>','Project directory</title>')
+]){
+ const bad=await observeHtml(malformed,"https://fixture.invalid/tabs");assert.deepEqual(bad.tabs,[]);assert.equal(bad.interfaceLimits.unmappedTabGroups,1);
+}
+console.log("PASS: vertical tabs, explicit disabled state, bounded width and keyboard skipping; malformed or sensitive groups remain unmapped, panel data excluded");
+
 const productMarkup='<title>Independent product catalog</title><main><h1>Products</h1>'+["Paper","Objects"].map((group,g)=>'<section><h2>'+group+'</h2>'+Array.from({length:4},(_,i)=>'<article><h3>'+group+' item '+(i+1)+'</h3><p>SECRET_PRICE_'+g+i+'</p><button>Add to basket</button></article>').join("")+'</section>').join("")+'<article><h3>Unrelated guide</h3><button>Read more</button></article></main>';
 const productEvidence=await observeHtml(productMarkup,"https://shop.example/");
 assert.equal(productEvidence.productRecords.length,8);assert(!productEvidence.productRecords.some(r=>r.label==="Unrelated guide"));
