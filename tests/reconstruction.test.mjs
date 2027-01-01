@@ -587,6 +587,14 @@ test("FAQ disclosure plans require distinct safe short labels and explicit FAQ i
 });
 
 import {inertObservationMarkup} from "../lib/reconstruction/inert-markup.mjs";
+test("explicit standalone disclosure topics select a dedicated local renderer without a generic collection",()=>{
+ const e={url:"https://example.com/accordion",title:"Accordion",headings:["Accordion","Topic A","Topic B"],disclosures:["Topic A","Topic B"]};
+ const plan=inferSpec(e);
+ assert.equal(plan.extensions.disclosureKind,"standalone");assert.equal(plan.extensions.focusedDisclosure,true);
+ assert.deepEqual(plan.workflowOrder,["help"]);assert.equal(plan.profile,"content");
+ assert.equal(inferSpec({...e,title:"General information"}).extensions.disclosures.length,0);
+ assert.equal(inferSpec({...e,disclosures:["Topic A","Password"]}).extensions.disclosures.length,0);
+});
 test("source markup is prepared before browser observation: remove speculative hints, refresh and base",()=>{
  const raw='<HTML><HEAD><LINK REL="PrEconnect" href="https://hint.example/"><link rel="dns-prefetch" href="https://dns.example/"><link rel="stylesheet prefetch" href="/local.css"><meta http-equiv=" ReFrEsH " content="0; url=https://refresh.example/"><base href="https://base.example/"><script type="application/ld+json">{"@type":"ItemList"}</script></HEAD><BODY><noscript><h1>Readable</h1></noscript></BODY></HTML>';
  const result=inertObservationMarkup(raw);assert.match(result,/Content-Security-Policy/i);assert.match(result,/default-src 'none'/);assert.doesNotMatch(result,/hint\.example|dns\.example|refresh\.example|base\.example|rel="stylesheet prefetch"/i);

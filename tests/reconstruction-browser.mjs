@@ -373,6 +373,17 @@ assert(!disclosureResult.html.includes("PRIVATE_ANSWER_MARKER")&&!disclosureResu
 const disclosureReport=await verifyStandalone(disclosureResult);assert.equal(disclosureReport.status,"local-checks-passed",JSON.stringify(disclosureReport));
 assert(disclosureReport.checks.some(c=>c.name==="Disclosure collapse preserves other open topic"&&c.passed));
 console.log("PASS: native and ARIA FAQ labels, model-free accessible independent disclosure state; no source answers or initial expanded state imported");
+const genericDisclosure=await observeHtml('<title>Accordion</title><main><h1>Accordion</h1><details open><summary>Topic A</summary><h3>PRIVATE_OPEN_BODY</h3></details><button aria-expanded="false" aria-controls="b">Topic B</button><section id="b"><h3>PRIVATE_CLOSED_BODY</h3></section><button aria-expanded="true" aria-controls="unsafe">Topic C</button><section id="unsafe"><form><input aria-label="PRIVATE_FIELD"></form><h3>PRIVATE_FORM_BODY</h3></section><details name="exclusive" open><summary>Exclusive item</summary><h3>PRIVATE_EXCLUSIVE_BODY</h3></details></main>',"https://fixture.invalid/accordion");
+assert.deepEqual(genericDisclosure.disclosures,["Topic A","Topic B"]);
+assert.equal(genericDisclosure.interfaceLimits.unmappedDisclosures,2);
+assert(!JSON.stringify(genericDisclosure).includes("PRIVATE_"));
+const genericDisclosureResult=renderStandalone(genericDisclosure);
+assert(!genericDisclosureResult.html.includes("PRIVATE_"));
+assert.deepEqual(genericDisclosureResult.spec.workflowOrder,["help"]);
+const genericReport=await verifyStandalone(genericDisclosureResult);
+assert.equal(genericReport.status,"local-checks-passed",JSON.stringify(genericReport));
+console.log("PASS: standalone disclosure intent, safe local topics, no generic collection, form and native exclusive groups remain unmapped; open/closed bodies do not leak");
+
 
 // Own a dummy loopback listener and assert no TCP connection at all, not
 // merely no successful HTTP request. Source URL is synthetic; no private

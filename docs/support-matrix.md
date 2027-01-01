@@ -74,3 +74,5 @@ licensed independent component evidence, not live YouTube parity.
   isolation and bounded reload persistence. No source users/messages,
   direct messages, credentials, attachments, presence or network delivery.
   CHATZ is the independent licensed comparison target, not Discord.
+
+2027-01-01: explicitly titled standalone accordion/disclosure examples may now yield a dedicated local label-only disclosure workflow (no unrelated collection). Actual independent Bootstrap Always open source comparison verified click/keyboard and multiple open panels on mobile and desktop; no imported body or original initial state. Unsafe, nested form controls and native named exclusive groups remain unmapped; other original grouping semantics are not guaranteed. See [verification details](verified-examples.md).

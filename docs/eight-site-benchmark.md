@@ -662,3 +662,5 @@ recorded a single failed attempt, and made no retry. Full local browser
 The next independent Windows CI run exercises the non-interactive CLI
 contracts; headed Windows terminal interaction and real operator inference
 remain unverified.
+
+2027-01-01 extension: [Bootstrap v5.3.8](https://github.com/twbs/bootstrap/tree/25aa8cc0b32f0d1a54be575347e6d84b70b1acd7) independent MIT documentation component holdout. This tests cross-family independent accordion controls, not a ninth service or an original-eight direct capture. Old zero-topic plan reproduced; explicit public labels recovered, independent multiple-open/close keyboard behavior passed 1440 and 390 px; only local generated placeholder panel bodies, no original content/initial state. Source control geometry 1438×52 and 388×52, generated 1406×52 and 368×52. See `scripts/benchmark-bootstrap-disclosure.mjs`. Previous BYOK commit 7f5db4f exact [CI](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52992925431) independently passed Linux regression, Windows portability and isolated renderer. Original eight remain 0/8 verified.

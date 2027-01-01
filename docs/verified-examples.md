@@ -68,3 +68,16 @@ Two different public APG examples, [select-only combobox](https://www.w3.org/WAI
 The original dropdown options, current values and slider state are not part of the reconstructed widget. These are negative/partial-coverage tests, not additional successfully cloned source behaviors.
 
 New holdout: [W3C accordion form example](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/examples/accordion/). The expected behavior is an honest **partial coverage** result identifying unmapped source disclosures/accordions, not a reproduction of the form or its submission rules. The downloaded HTML observation passed local export verification and offline mobile checks. Direct capture remains a separate CI gate.
+
+### 2027-01-01: independent Bootstrap accordion
+
+The pinned [Bootstrap v5.3.8 source](https://github.com/twbs/bootstrap/tree/25aa8cc0b32f0d1a54be575347e6d84b70b1acd7), MIT-licensed, contains the documented **Always open** accordion in `site/src/content/docs/components/accordion.mdx`. `scripts/benchmark-bootstrap-disclosure.mjs` extracts that exact upstream example and runs it with its bundled CSS and JavaScript in an offline Chromium context, with no source network. The source fixture title is Accordion, matching the upstream document. Run with the pinned upstream checkout as the sole argument. Prior implementation failed the independent source label plan (zero topics). New implementation recovered all three labels, used a dedicated local disclosure interface rather than a generic catalog, and matched keyboard/click opening, multiple simultaneous open panels, and closing one panel without closing another, at 1440 and 390 px. The independent comparison normalized only the starting open state; the generated prototype starts closed, not the original default. Control width × height: desktop source 1438×52, generated 1406×52; mobile source 388×52, generated 368×52. This is not pixel parity. Original answer bodies, backend, scripts and default expansion state are not embedded. The source's exclusive-group variants are not established by this test. The W3C form-accordion, selection and range negative gates remain unchanged. No provider call.
+
+```sh
+git clone --depth 1 --branch v5.3.8 https://github.com/twbs/bootstrap.git /tmp/bootstrap-source
+node scripts/benchmark-bootstrap-disclosure.mjs /tmp/bootstrap-source
+```
+
+Rechecked the three W3C APG negative holdouts using freshly downloaded public HTML: combobox 1 unsupported selection control, slider 1 unsupported range control, accordion 4 unmapped disclosure controls. The existing negative harness passed unchanged; neither source form behavior nor form contents were reconstructed. Local HTML observation, not a direct URL compliance run.
+
+A separate real Next production server accepted the licensed example through the permission-confirmed snapshot API and emitted the dedicated help workflow, all three labels, verified standalone and editable-project files, deterministic planning, and no original panel text. This exercises the real HTTP entry point, not a live site capture or paid model.
