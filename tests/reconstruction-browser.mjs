@@ -385,6 +385,37 @@ assert.equal(genericReport.status,"local-checks-passed",JSON.stringify(genericRe
 console.log("PASS: standalone disclosure intent, safe local topics, no generic collection, form and native exclusive groups remain unmapped; open/closed bodies do not leak");
 
 
+// Native exclusive groups require complete evidence. A hidden or unsafe
+// member must never silently turn its peers into independent controls.
+const groupMarkup='<title>Accordion</title><main><h1>Accordion</h1><details name="PRIVATE_GROUP_ID" open><summary>First topic</summary><p>PRIVATE_GROUP_BODY</p></details><details name="PRIVATE_GROUP_ID"><summary>Second topic</summary><p>PRIVATE_GROUP_BODY_TWO</p></details></main>';
+const exclusiveEvidence=await observeHtml(groupMarkup,"https://fixture.invalid/group");
+assert.equal(exclusiveEvidence.disclosureExclusive,true);
+assert.deepEqual(exclusiveEvidence.disclosures,["First topic","Second topic"]);
+assert(!JSON.stringify(exclusiveEvidence).includes("PRIVATE_"));
+const exclusiveResult=renderStandalone(exclusiveEvidence);
+assert.equal(exclusiveResult.spec.extensions.disclosureExclusive,true);
+assert(!exclusiveResult.html.includes("PRIVATE_"));
+const exclusiveReport=await verifyStandalone(exclusiveResult);
+assert.equal(exclusiveReport.status,"local-checks-passed",JSON.stringify(exclusiveReport));
+assert(exclusiveReport.checks.some(c=>c.name==="Exclusive keyboard disclosure activation"&&c.passed));
+for(const markup of [
+ groupMarkup.replace("</main>",'<details hidden name="PRIVATE_GROUP_ID"><summary>Hidden topic</summary></details></main>'),
+ groupMarkup.replace("PRIVATE_GROUP_BODY_TWO","<form><input></form>"),
+ groupMarkup.replace("Second topic","First topic"),
+ groupMarkup.replace("</main>",'<details><summary>Independent topic</summary></details></main>'),
+ groupMarkup.replace("</main>",'<details name="another"><summary>Other group</summary></details></main>')
+]){
+ const partial=await observeHtml(markup,"https://fixture.invalid/group");
+ assert.notEqual(partial.disclosureExclusive,true);
+ assert.deepEqual(partial.disclosures,[]);
+ assert(partial.interfaceLimits.unmappedDisclosures>=1);
+ assert(!JSON.stringify(partial).includes("PRIVATE_"));
+}
+const badBootstrap='<title>Accordion</title><main id="group"><h1>Accordion</h1><button aria-expanded="true" aria-controls="a" data-bs-toggle="collapse" data-bs-target="#a">A</button><div id="a" data-bs-parent="#group">PRIVATE_A</div><button aria-expanded="false" aria-controls="b" data-bs-toggle="collapse" data-bs-target="#wrong">B</button><div id="b" data-bs-parent="#group">PRIVATE_B</div></main>';
+const invalidParent=await observeHtml(badBootstrap,"https://fixture.invalid/group");
+assert.deepEqual(invalidParent.disclosures,[]);assert.equal(invalidParent.interfaceLimits.unmappedDisclosures,2);assert(!JSON.stringify(invalidParent).includes("PRIVATE_"));
+console.log("PASS: exclusive native disclosure group with keyboard/click; partial, mixed, unsafe or malformed group remains unmapped, no private group names or bodies");
+
 // Own a dummy loopback listener and assert no TCP connection at all, not
 // merely no successful HTTP request. Source URL is synthetic; no private
 // URL is submitted to production capture or used as a network destination.

@@ -537,7 +537,7 @@ try {
  await stopped;
 }
 
-// Keep the social holdout in a separate production process: the previous
+// Keep the social and grouped-disclosure holdouts in a separate production process: the previous
 // end-to-end suite already consumes the 20-job rolling admission budget.
 // Do not change or bypass the production limit to make a longer suite pass.
 const socialProbe=createServer();await new Promise(r=>socialProbe.listen(0,"127.0.0.1",r));
@@ -554,9 +554,17 @@ try{
  assert(isDashboardResult(socialResult),"Social result must pass the actual dashboard decoder");assert.deepEqual(socialResult.spec.workflowOrder,["social"]);assert.equal(socialResult.validation.status,"local-checks-passed",JSON.stringify(socialResult.validation));
  assert(!JSON.stringify(socialResult).includes("PRIVATE_SOCIAL_"));assert(socialResult.validation.checks.some(x=>x.name==="Composed post survives reload"&&x.passed));
  console.log("PASS: production snapshot API delivers local social engagement, composition, reload and privacy-safe dashboard result");
- // The preceding successful job counts toward the unchanged limit.
+ const groupResponse=await postSnapshot({url:"https://fixture.invalid/accordion",permissionConfirmed:true,snapshot:'<title>Accordion</title><main><h1>Accordion</h1><details name="PRIVATE_API_GROUP" open><summary>First topic</summary><p>PRIVATE_API_ANSWER</p></details><details name="PRIVATE_API_GROUP"><summary>Second topic</summary><p>PRIVATE_API_ANSWER_TWO</p></details></main>'});
+ assert.equal(groupResponse.status,200);const exclusive=await groupResponse.json();
+ assert.equal(exclusive.spec.extensions.disclosureExclusive,true);
+ assert.deepEqual(exclusive.spec.workflowOrder,["help"]);assert.deepEqual(exclusive.spec.extensions.disclosures,["First topic","Second topic"]);
+ assert.equal(exclusive.validation.status,"local-checks-passed",JSON.stringify(exclusive.validation));
+ assert(exclusive.validation.checks.some(c=>c.name==="Exclusive keyboard disclosure activation"&&c.passed));
+ assert(!JSON.stringify(exclusive).includes("PRIVATE_API_"));
+ console.log("PASS: production snapshot API preserves exclusive disclosure behavior, no source body or group identifier");
+ // Both preceding successful jobs count toward the unchanged limit.
  const denyPrivate=()=>fetch(socialBase+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:"http://127.0.0.1"})});
- for(let i=0;i<19;i++){const r=await denyPrivate();assert.equal(r.status,400);assert.match(await r.text(),/Private or special-use/);}
+ for(let i=0;i<18;i++){const r=await denyPrivate();assert.equal(r.status,400);assert.match(await r.text(),/Private or special-use/);}
  const capped=await denyPrivate();assert.equal(capped.status,429);assert.equal(capped.headers.get("Retry-After"),"60");
- console.log("PASS: real production 20-job rolling limit preserved; isolated social verification does not weaken admission");
+ console.log("PASS: real production 20-job rolling limit preserved; isolated social/disclosure verification does not weaken admission");
 }finally{if(socialServer.exitCode===null&&socialServer.signalCode===null)socialServer.kill("SIGTERM");await socialStopped;}

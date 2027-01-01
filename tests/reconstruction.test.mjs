@@ -594,6 +594,9 @@ test("explicit standalone disclosure topics select a dedicated local renderer wi
  assert.deepEqual(plan.workflowOrder,["help"]);assert.equal(plan.profile,"content");
  assert.equal(inferSpec({...e,title:"General information"}).extensions.disclosures.length,0);
  assert.equal(inferSpec({...e,disclosures:["Topic A","Password"]}).extensions.disclosures.length,0);
+ assert.equal(inferSpec({...e,disclosureExclusive:true}).extensions.disclosureExclusive,true);
+ assert.equal(inferSpec({...e,disclosureExclusive:"true"}).extensions.disclosureExclusive,undefined);
+ assert.equal(inferSpec({...e,title:"General information",disclosureExclusive:true}).extensions.disclosureExclusive,undefined);
 });
 test("source markup is prepared before browser observation: remove speculative hints, refresh and base",()=>{
  const raw='<HTML><HEAD><LINK REL="PrEconnect" href="https://hint.example/"><link rel="dns-prefetch" href="https://dns.example/"><link rel="stylesheet prefetch" href="/local.css"><meta http-equiv=" ReFrEsH " content="0; url=https://refresh.example/"><base href="https://base.example/"><script type="application/ld+json">{"@type":"ItemList"}</script></HEAD><BODY><noscript><h1>Readable</h1></noscript></BODY></HTML>';
