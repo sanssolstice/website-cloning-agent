@@ -674,7 +674,7 @@ test("dashboard decodes only complete result envelopes and safe public errors",a
   assert(!(await decodeDashboardResponse(new Response("<html>PRIVATE_PROXY_SENTINEL</html>",{status:502}))).error.includes("PRIVATE_PROXY_SENTINEL"));
 });
 
-import {withVerificationBrowser} from "../lib/reconstruction/verification-lifetime.mjs";
+import {withVerificationBrowser,VerificationLifecycleError,VERIFICATION_CLEANUP_MS} from "../lib/reconstruction/verification-lifetime.mjs";
 test("verification closes a late browser without executing expired work",async()=>{
   let release,executed=0,closed=0,closedResolve;
   const launched=new Promise(resolve=>{release=resolve;});
@@ -696,6 +696,39 @@ test("normal verification and thrown work close exactly once, broken close is bo
   await assert.rejects(withVerificationBrowser({launch,execute:async()=>{throw Error("test failure");}}),/test failure/);
   assert.equal(closed,2);
   await assert.rejects(withVerificationBrowser({launch:async()=>({close:()=>new Promise(()=>{})}),execute:async()=>42,cleanupMs:10}),/cleanup deadline exceeded/);
+});
+
+test("completed verification waits for slower browser cleanup without passing a broken close",async()=>{
+  let closed=0;
+  const start=Date.now();
+  const result=await withVerificationBrowser({launch:async()=>({close:async()=>{await new Promise(resolve=>setTimeout(resolve,2200));closed++;}}),execute:async()=>42});
+  assert.equal(result,42);assert.equal(closed,1);
+  assert(Date.now()-start>=2100);assert.equal(VERIFICATION_CLEANUP_MS,6000);
+  const fail=(code)=>error=>error instanceof VerificationLifecycleError&&error.code===code&&!error.message.includes("PRIVATE_SENTINEL");
+  await assert.rejects(withVerificationBrowser({launch:async()=>{throw Error("PRIVATE_SENTINEL");},execute:async()=>42}),fail("launch-failed"));
+  await assert.rejects(withVerificationBrowser({launch:async()=>({close:async()=>{throw Error("PRIVATE_SENTINEL");}}),execute:async()=>42}),fail("cleanup-failed"));
+  await assert.rejects(withVerificationBrowser({launch:async()=>({close:()=>new Promise(()=>{})}),execute:async()=>42,cleanupMs:10}),fail("cleanup-deadline"));
+  await assert.rejects(withVerificationBrowser({launch:async()=>({close:async()=>{}}),execute:()=>new Promise(()=>{}),timeoutMs:10}),fail("execution-deadline"));
+});
+
+test("real browser launch failure stays incomplete with a fixed redacted diagnostic",async()=>{
+  const {spawnSync}=await import("node:child_process");
+  const {mkdtempSync,rmSync}=await import("node:fs");
+  const {tmpdir}=await import("node:os");
+  const {join}=await import("node:path");
+  const dir=mkdtempSync(join(tmpdir(),"recon-verification-"));
+  try{
+    const result=spawnSync(process.execPath,["--input-type=module","-e",`
+      import {verifyStandalone} from "./lib/reconstruction/verify.mjs";
+      import {renderStandalone} from "./lib/reconstruction/runtime.mjs";
+      console.log(JSON.stringify(await verifyStandalone(renderStandalone({url:"https://fixture.invalid",title:"Public demo",headings:["Alpha","Beta","Gamma"]}))));
+    `],{cwd:process.cwd(),env:{...process.env,RECON_CHROMIUM_PATH:join(dir,"PRIVATE_SENTINEL_missing")},encoding:"utf8",timeout:20000});
+    assert.equal(result.status,0,result.error?.message);
+    const report=JSON.parse(result.stdout);
+    assert.equal(report.status,"local-checks-incomplete");
+    assert(report.checks.some(x=>x.name==="Browser could not launch"&&!x.passed));
+    assert(!JSON.stringify(report).includes("PRIVATE_SENTINEL"));
+  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
 test("unmapped selection and range controls retain only bounded category counts",()=>{

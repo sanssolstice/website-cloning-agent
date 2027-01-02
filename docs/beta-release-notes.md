@@ -47,3 +47,32 @@ This is historical evidence, not a substitute for CI on a subsequent commit.
 [Acceptance checklist](beta-release-checklist.md) · [Security policy](../SECURITY.md)
 
 December 30: exact [CI 52639600469](https://github.com/sanssolstice/website-cloning-agent/actions/runs/52639600469) passed for 727d041. Subsequent privacy regression reproduces hidden/unsupported nested source evidence leakage on synthetic input and fixes it. The new accordion-form holdout reports unmapped disclosures, not functional parity. No source private form data, source scripts, or protected assets are needed for this check. See the updated support matrix for separate evidence levels.
+
+## January 2, 2027: Windows verification lifecycle regression
+
+[CI run 53249966996](https://github.com/sanssolstice/website-cloning-agent/actions/runs/53249966996)
+on commit `156ecb0` passed Linux regression and isolated-renderer jobs,
+but failed Windows production API verification on the calculator after
+all eight functional checks were reported true. The Windows standalone
+URL export step was skipped. The original generic catch did not retain
+the error phase; the precise Windows cleanup failure is therefore not
+proven. A local deterministic reproduction with a 2.2-second browser
+close exceeded the previous two-second teardown budget despite successful
+work.
+
+The new cleanup grace period is bounded to six seconds; the 25-second
+verification execution deadline and functional assertions are unchanged.
+A successful verification still requires a successful browser close.
+Launch, execution deadline, cleanup deadline, and cleanup failure now
+produce fixed redacted diagnostic categories without browser paths or
+raw errors. Tests cover a delayed successful close, nonresolving and
+rejected close, an execution deadline, and an actual failed Playwright
+launch with a redacted path. Re-run the full independent Windows/Linux
+matrix; passing local Linux tests alone cannot establish the Windows fix.
+
+Local corrected checkpoint: 86/86 unit cases with zero skips, 26/26
+deterministic planner fixtures, 48/48 unchanged browser groups, 25/25
+unchanged production API groups (including the calculator and admission
+limits), clean setup, lint, production build and zero reported dependency
+advisories. No paid provider was called. Independent Windows verification
+is still required.
