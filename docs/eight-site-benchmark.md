@@ -737,3 +737,40 @@ imports to the latter three. All four processes exited successfully with
 assertions and cleanup. The original monolithic suite remains unchanged
 for independent CI. No live provider was used; the eight named commercial
 services remain unverified.
+
+
+## January 2, 10:00 IST checkpoint — independently authored native select
+
+The preceding revision `576bae7b2790c118e6e15b4407837434320da397` passed all
+three [CI jobs](https://github.com/sanssolstice/website-cloning-agent/actions/runs/53224701590).
+Pinned MIT Bootstrap v5.3.8 Default select documentation example
+(`25aa8cc0b32f0d1a54be575347e6d84b70b1acd7`) was rendered in offline
+Chromium from the exact tracked markup and CSS. Prior planner emitted a
+generic collection and reported 1 unsupported selection menu. New planner
+retains public accessible label, four-choice structure and bounded dimensions;
+source option text/values/state are deliberately not copied. The source and
+generated control both support indexed selection, ArrowDown, Home and End.
+At desktop/mobile the observed control geometry is 1440×38 and 390×38 px
+respectively for both; this is a native component comparison, not pixel parity.
+Custom combobox, source option data, form submissions, remote actions and
+original eight commercial services (0/8) remain unverified.
+
+Reproduce using the pinned checkout:
+
+```sh
+git clone --depth 1 --branch v5.3.8 https://github.com/twbs/bootstrap.git /tmp/bootstrap-source
+RECON_CHROMIUM_PATH=/path/to/chromium node scripts/benchmark-bootstrap-select.mjs /tmp/bootstrap-source
+```
+
+Fresh final verification: 84/84 unit tests, 26/26 deterministic planner cases,
+setup, lint, production build, 25 production API groups and zero known
+dependency vulnerabilities. The first API run exposed an unstyled browser
+select (153×19 px) rejected by an overly strict 24 px height floor; the
+capture/spec bounds were corrected to allow standard native controls, rather
+than changing the original test input. The second full API run passed,
+including the unchanged 20-job rolling admission limit. The final 831-line
+browser suite ran in five contiguous original-source segments (1–277,
+278–365, 366–536, 537–669, 670–831), adding only shared imports to later
+segments; all exited successfully with 20+5+9+6+8 = 48 pass groups. No
+assertions omitted or weakened; independent CI still runs the original suite.
+The new select is deterministic, with no provider or real-source request.

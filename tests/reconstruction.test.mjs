@@ -366,6 +366,20 @@ test("standalone native range retains bounded structural constraints, no source 
   assert.equal(inferSpec({...e,...patch}).extensions.nativeRange,undefined);
 });
 
+test("standalone native select retains structural metadata with synthetic choices and no provider",async()=>{
+ const e={url:"https://fixture.invalid/select",title:"Select",headings:["Select"],interfaceLimits:{selectionControls:1},nativeSelect:{label:"Example select",count:4,disabled:[1],width:1440,height:38,options:["PRIVATE_LABEL"],value:"PRIVATE_VALUE",selectedIndex:3}};
+ const spec=inferSpec(e);
+ assert.deepEqual(spec.workflowOrder,["native-select"]);assert.deepEqual(spec.extensions.nativeSelect,{label:"Example select",count:4,disabled:[1],width:1440,height:38});
+ assert.deepEqual(spec.interfaceLimits.map(x=>x.id),["nativeSelectOriginal"]);assert(!renderStandalone(e).html.includes("PRIVATE_"));
+ const plan=await planReconstruction(e,{env:{RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://provider.invalid/v1",RECON_MODEL_NAME:"mock"},fetchImpl:()=>{throw Error("Provider must not be called")}});
+ assert.equal(plan.planning.mode,"deterministic");assert.equal(plan.planning.modelAttempted,false);
+ for(const bad of [{label:"Patient select"},{label:"Account select"},{label:"Select 4"},{label:"<select>"},{count:1},{count:21},{count:4.1},{disabled:[-1]},{disabled:[1,1]},{disabled:[0,1,2]},{disabled:[4]},{disabled:"1"},{width:0},{width:1441},{height:15},{height:65}]){
+  const rejected=inferSpec({...e,nativeSelect:{...e.nativeSelect,...bad}});assert.equal(rejected.extensions.nativeSelect,undefined);assert.equal(rejected.interfaceLimits.find(x=>x.id==="selectionControls").count,1);
+ }
+ for(const patch of [{title:"Account select"},{headings:["Project dashboard"]},{controls:["Submit"]},{description:"FAQ"},{interfaceLimits:{selectionControls:2}},{interfaceLimits:{selectionControls:1,remoteForms:1}},{interfaceLimits:{selectionControls:1,rangeControls:1}}])
+  assert.equal(inferSpec({...e,...patch}).extensions.nativeSelect,undefined);
+});
+
 test("setup check reports missing Chromium without exposing configured provider keys",async()=>{
  const {spawnSync}=await import("node:child_process");
  const {mkdtempSync,rmSync}=await import("node:fs");
@@ -416,7 +430,7 @@ test("single-case model benchmark calls only the selected synthetic fixture",asy
  try{
   const {stdout}=await run(process.execPath,[script,"--provider","--case=converter-guide"],{env,timeout:15000});
   const result=JSON.parse(stdout.trim().split(/\n/).at(-1));
-  assert.equal(result.fixtures,25);assert.equal(result.baselineCapabilitiesCorrect,25);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
+  assert.equal(result.fixtures,26);assert.equal(result.baselineCapabilitiesCorrect,26);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
   assert.match(requests[0].messages[1].content,/Unit converter/);
   await assert.rejects(run(process.execPath,[script,"--provider","--case=unknown"],{env,timeout:15000}));
   const baseline=await run(process.execPath,[script],{env,timeout:15000});

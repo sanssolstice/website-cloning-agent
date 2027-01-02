@@ -364,6 +364,26 @@ for(const bad of [
 }
 console.log("PASS: standalone native range captures structural min/max/step, rejects source state/IDs and sensitive, hidden, form-linked or malformed controls");
 
+const selectMarkup='<title>Select</title><main><h1>Select</h1><label for="PRIVATE_SELECT_ID">Example select</label><select id="PRIVATE_SELECT_ID" name="PRIVATE_FIELD" style="width:100%;height:38px"><option value="PRIVATE_VALUE_A">PRIVATE_TEXT_A</option><option disabled value="PRIVATE_VALUE_B">PRIVATE_TEXT_B</option><option value="PRIVATE_VALUE_C" selected>PRIVATE_TEXT_C</option><option value="PRIVATE_VALUE_D">PRIVATE_TEXT_D</option></select></main>';
+const selectEvidence=await observeHtml(selectMarkup,"https://fixture.invalid/select");
+assert.deepEqual(selectEvidence.nativeSelect,{label:"Example select",count:4,disabled:[1],width:1424,height:38});assert(!JSON.stringify(selectEvidence).includes("PRIVATE_"));
+const selectResult=renderStandalone(selectEvidence);assert.deepEqual(selectResult.spec.workflowOrder,["native-select"]);assert(!JSON.stringify(selectResult).includes("PRIVATE_"));
+const selectReport=await verifyStandalone(selectResult);assert.equal(selectReport.status,"local-checks-passed",JSON.stringify(selectReport));assert(selectReport.checks.some(c=>c.name==="Native select keyboard skips disabled choices"&&c.passed));
+for(const bad of [
+ selectMarkup.replace('<select','<select disabled'),selectMarkup.replace('<select','<select multiple'),selectMarkup.replace('<select','<select size="3"'),
+ selectMarkup.replace('<select','<select aria-label="Other select"'),selectMarkup.replace('<select','<select aria-labelledby="PRIVATE_SELECT_ID"'),
+ selectMarkup.replace('<select','<select hidden'),selectMarkup.replace('Example select','Account select'),
+ selectMarkup.replace('<option disabled','<option hidden disabled'),selectMarkup.replace('<option disabled','<option style="display:none" disabled'),
+ selectMarkup.replace('<label','<fieldset disabled><label').replace('</main>','</fieldset></main>'),
+ selectMarkup.replace('<label','<form><label').replace('</main>','</form></main>'),
+ selectMarkup.replace('<option value="PRIVATE_VALUE_A">','<optgroup label="PRIVATE_GROUP"><option value="PRIVATE_VALUE_A">').replace('</select>','</optgroup></select>'),
+ selectMarkup.replace('</main>','<input type="radio"></main>'),selectMarkup.replace('<title>Select','<title>Settings')
+]){
+ const rejected=await observeHtml(bad,"https://fixture.invalid/select");assert.equal(rejected.nativeSelect,undefined);
+ assert.equal(renderStandalone(rejected).spec.extensions.nativeSelect,undefined);assert(!JSON.stringify(rejected).includes("PRIVATE_TEXT_"));
+}
+console.log("PASS: native standalone selection retains count/disabled controls and keyboard behavior; no original option labels, values, state or identifiers, unsafe widgets remain unsupported");
+
 const productMarkup='<title>Independent product catalog</title><main><h1>Products</h1>'+["Paper","Objects"].map((group,g)=>'<section><h2>'+group+'</h2>'+Array.from({length:4},(_,i)=>'<article><h3>'+group+' item '+(i+1)+'</h3><p>SECRET_PRICE_'+g+i+'</p><button>Add to basket</button></article>').join("")+'</section>').join("")+'<article><h3>Unrelated guide</h3><button>Read more</button></article></main>';
 const productEvidence=await observeHtml(productMarkup,"https://shop.example/");
 assert.equal(productEvidence.productRecords.length,8);assert(!productEvidence.productRecords.some(r=>r.label==="Unrelated guide"));

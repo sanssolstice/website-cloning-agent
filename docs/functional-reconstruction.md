@@ -108,3 +108,19 @@ custom handler, JavaScript, remote action, or model request is imported.
 The [Bootstrap range control holdout](eight-site-benchmark.md) is an
 independent licensed component test, not pixel parity or source state
 semantics. Unsupported controls remain counted separately.
+
+
+### Explicit standalone native selection controls
+
+An explicitly titled select/dropdown example with one visible native,
+unbound single-choice select, a safe associated public label or explicit
+ARIA label and 2–20 direct options can preserve the option count, disabled
+positions and bounded control dimensions. The independent control uses
+synthetic Choice 1, Choice 2, etc., starting at its first enabled choice.
+Keyboard navigation, disabled-option skipping and local output work offline.
+No original option labels, values, initial selection, source IDs, option
+groups, source handlers or integrations are imported. Hidden, form-linked,
+multiple, sized-list, custom-role or ambiguous widgets remain unsupported.
+The source options and handlers are explicitly reported as unobserved, even
+when local native selection passes. See the independent Bootstrap select
+holdout in the benchmark matrix.

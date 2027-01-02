@@ -573,9 +573,14 @@ try{
  assert(isDashboardResult(range));assert.deepEqual(range.spec.workflowOrder,["native-range"]);assert.equal(range.spec.extensions.nativeRange.step,.5);
  assert.equal(range.validation.status,"local-checks-passed",JSON.stringify(range.validation));assert(range.validation.checks.some(c=>c.name==="Native range keyboard respects step"&&c.passed));assert(!JSON.stringify(range).includes("PRIVATE_RANGE")&&!JSON.stringify(range).includes("PRIVATE_FIELD"));
  console.log("PASS: production snapshot API native range with public step and bounds, no source state or identifiers");
- // All four preceding successful jobs count toward the unchanged limit.
+ const selectResponse=await postSnapshot({url:"https://fixture.invalid/select",permissionConfirmed:true,snapshot:'<title>Select</title><main><h1>Select</h1><select aria-label="Example select"><option value="PRIVATE_SELECT_VALUE">PRIVATE_OPTION_A</option><option disabled>PRIVATE_OPTION_B</option><option selected>PRIVATE_OPTION_C</option></select></main>'});
+ assert.equal(selectResponse.status,200);const select=await selectResponse.json();
+ assert(isDashboardResult(select));assert.deepEqual(select.spec.workflowOrder,["native-select"]);assert.deepEqual(select.spec.extensions.nativeSelect.disabled,[1]);
+ assert.equal(select.validation.status,"local-checks-passed",JSON.stringify(select.validation));assert(select.validation.checks.some(c=>c.name==="Native select keyboard skips disabled choices"&&c.passed));assert(!JSON.stringify(select).includes("PRIVATE_"));
+ console.log("PASS: production snapshot API native selection with synthetic choices, no source option labels, values or state");
+ // All five preceding successful jobs count toward the unchanged limit.
  const denyPrivate=()=>fetch(socialBase+"/api/reconstruct",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:"http://127.0.0.1"})});
- for(let i=0;i<16;i++){const r=await denyPrivate();assert.equal(r.status,400);assert.match(await r.text(),/Private or special-use/);}
+ for(let i=0;i<15;i++){const r=await denyPrivate();assert.equal(r.status,400);assert.match(await r.text(),/Private or special-use/);}
  const capped=await denyPrivate();assert.equal(capped.status,429);assert.equal(capped.headers.get("Retry-After"),"60");
  console.log("PASS: real production 20-job rolling limit preserved; isolated social/disclosure verification does not weaken admission");
 }finally{if(socialServer.exitCode===null&&socialServer.signalCode===null)socialServer.kill("SIGTERM");await socialStopped;}
