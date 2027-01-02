@@ -91,3 +91,20 @@ orientation, hidden/malformed/duplicate/sensitive groups or standalone panel
 forms remain unmapped. No source initial selected state, panel body, handler,
 identifier, remote action or source JavaScript is imported. Other tab groups,
 arbitrary state transitions and pixel-perfect parity remain unverified.
+
+### Explicit standalone native range inputs
+
+A focused, explicitly titled standalone range/slider example with one visible
+native input and an associated visible public label can preserve bounded
+structural min/max/step metadata and a measured control width. Missing bounds
+use native defaults, with at most three decimal places and 2–1000 aligned
+steps inside −1000 to 1000. This excludes credential/form-linked controls,
+disabled/inert/hidden inputs, custom roles, unsupported selection/other widget
+families, sensitive or value-bearing labels, and malformed or ambiguous
+bounds. The independent generated slider starts at the step-aligned local
+midpoint instead of the source's selected value. Native keyboard and pointer
+interaction updates an independent output. No source value, identifier,
+custom handler, JavaScript, remote action, or model request is imported.
+The [Bootstrap range control holdout](eight-site-benchmark.md) is an
+independent licensed component test, not pixel parity or source state
+semantics. Unsupported controls remain counted separately.

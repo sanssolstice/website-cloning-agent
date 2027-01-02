@@ -342,6 +342,28 @@ for(const malformed of [
 }
 console.log("PASS: vertical tabs, explicit disabled state, bounded width and keyboard skipping; malformed or sensitive groups remain unmapped, panel data excluded");
 
+const rangeMarkup='<title>Range</title><main><h1>Range</h1><label for="PRIVATE_RANGE_ID">Example range</label><input id="PRIVATE_RANGE_ID" name="PRIVATE_RANGE_FIELD" type="range" min="0" max="5" step="0.5" value="4.5" style="width:100%"></main>';
+const rangeEvidence=await observeHtml(rangeMarkup,"https://fixture.invalid/range");
+assert.equal(rangeEvidence.nativeRange.label,"Example range");assert.equal(rangeEvidence.nativeRange.step,.5);
+assert(!JSON.stringify(rangeEvidence.nativeRange).includes("4.5"));assert(!JSON.stringify(rangeEvidence).includes("PRIVATE_RANGE"));
+const rangeResult=renderStandalone(rangeEvidence);assert.deepEqual(rangeResult.spec.workflowOrder,["native-range"]);assert(!rangeResult.html.includes("PRIVATE_RANGE"));
+const rangeReport=await verifyStandalone(rangeResult);assert.equal(rangeReport.status,"local-checks-passed",JSON.stringify(rangeReport));assert(rangeReport.checks.some(c=>c.name==="Native range keyboard respects step"&&c.passed));
+for(const bad of [
+ rangeMarkup.replace('type="range"','type="range" disabled'),
+ rangeMarkup.replace('type="range"','type="range" aria-label="Other"'),
+ rangeMarkup.replace('type="range"','type="range" hidden'),
+ rangeMarkup.replace('step="0.5"','step="any"'),
+ rangeMarkup.replace('Example range','Salary'),
+ rangeMarkup.replace('Example range','Example range <output>4.5</output>'),
+ rangeMarkup.replace('<label','<fieldset disabled><label').replace('</main>','</fieldset></main>'),
+ rangeMarkup.replace('<label','<form><label').replace('</main>','</form></main>'),
+ rangeMarkup.replace('</main>','<input type="number"></main>'),
+ rangeMarkup.replace('<title>Range','<title>Settings'),
+]){
+ const rejected=await observeHtml(bad,"https://fixture.invalid/range");assert.equal(rejected.nativeRange,undefined);assert.equal(renderStandalone(rejected).spec.extensions.nativeRange,undefined);
+}
+console.log("PASS: standalone native range captures structural min/max/step, rejects source state/IDs and sensitive, hidden, form-linked or malformed controls");
+
 const productMarkup='<title>Independent product catalog</title><main><h1>Products</h1>'+["Paper","Objects"].map((group,g)=>'<section><h2>'+group+'</h2>'+Array.from({length:4},(_,i)=>'<article><h3>'+group+' item '+(i+1)+'</h3><p>SECRET_PRICE_'+g+i+'</p><button>Add to basket</button></article>').join("")+'</section>').join("")+'<article><h3>Unrelated guide</h3><button>Read more</button></article></main>';
 const productEvidence=await observeHtml(productMarkup,"https://shop.example/");
 assert.equal(productEvidence.productRecords.length,8);assert(!productEvidence.productRecords.some(r=>r.label==="Unrelated guide"));

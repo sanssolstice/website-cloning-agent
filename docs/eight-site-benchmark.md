@@ -689,3 +689,51 @@ RECON_CHROMIUM_PATH=/path/to/chromium node scripts/benchmark-bootstrap-tabs.mjs 
 Eight licensed independently authored application alternatives have been
 locally compared, **0/8 original live URLs verified**. No paid inference,
 source accounts, private data or original service access implied.
+
+## January 2, 02:00 IST checkpoint — independently authored native range
+
+The exact preceding revision `725455d7d04b9691fad4da68f5f74d2a8b10f020`
+passed all three [independent CI jobs](https://github.com/sanssolstice/website-cloning-agent/actions/runs/53139653113).
+The pinned MIT Bootstrap v5.3.8 range Steps documentation example
+(`25aa8cc0b32f0d1a54be575347e6d84b70b1acd7`) was independently rendered
+using its unchanged tracked markup and CSS, with no outbound traffic.
+The previous planner treated the slider as unsupported and produced a
+generic collection instead. The revised planner retains a bounded public
+associated label and native min/max/step and control width, not source
+selection, identifiers, source style rules or handler semantics. Both source
+and generated controls pass half-step keyboard increments/decrements,
+Home/End, upper clamp and pointer midpoint interaction in 1440 px desktop and
+390 px mobile viewports. Control width/height are 1440×24 and 390×24 respectively
+in **both**; this is single-control geometry, not full-page pixel parity.
+Generated output starts at its own step-aligned midpoint. A custom ARIA
+rating slider, mixed/form-linked or sensitive ranges remain unsupported.
+No provider call, source integration or original live website access.
+
+Reproduce using the same pinned upstream checkout:
+
+```sh
+git clone --depth 1 --branch v5.3.8 https://github.com/twbs/bootstrap.git /tmp/bootstrap-source
+RECON_CHROMIUM_PATH=/path/to/chromium node scripts/benchmark-bootstrap-range.mjs /tmp/bootstrap-source
+```
+
+The benchmark checks the upstream commit, MIT license and exact tracked
+markup/CSS blob hashes and separately tests the original control and the
+independent generated export in offline Chromium. Eight independently
+licensed application alternatives remain locally compared; **0/8 original
+live URLs verified**. The January 1 22:00 attempt was interrupted and not
+committed; this checkpoint reruns the restored patch from the exact
+previous head, rather than treating prior partial passes as full evidence.
+
+### January 2, 06:00 IST verification
+
+Fresh locked install, setup, 83/83 unit tests, 25/25 deterministic planner
+cases, lint, production build and 24 production API pass groups completed;
+the dependency audit reported zero known vulnerabilities. The pinned range
+holdout passed both viewports again. After two interrupted cloud runs, the
+unchanged 811-line browser suite was exercised as four contiguous original
+source segments (1–277, 278–516, 517–649, 650–811), adding only the shared
+imports to the latter three. All four processes exited successfully with
+20, 13, 6 and 8 pass groups respectively (47 total), preserving all
+assertions and cleanup. The original monolithic suite remains unchanged
+for independent CI. No live provider was used; the eight named commercial
+services remain unverified.

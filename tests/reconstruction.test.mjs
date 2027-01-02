@@ -352,6 +352,20 @@ test("vertical tab metadata is bounded and invalid disabled groups never become 
  for(const tabWidth of [0,321,"108",108.4])assert.equal(inferSpec({...e,tabWidth}).extensions.tabWidth,undefined);
 });
 
+test("standalone native range retains bounded structural constraints, no source selection or model call",async()=>{
+ const e={url:"https://fixture.invalid/slider",title:"Range",headings:["Range"],interfaceLimits:{rangeControls:1},nativeRange:{label:"Example range",min:0,max:5,step:.5,width:1440,value:"PRIVATE_VALUE"}};
+ const spec=inferSpec(e);
+ assert.deepEqual(spec.workflowOrder,["native-range"]);assert.deepEqual(spec.extensions.nativeRange,{label:"Example range",min:0,max:5,step:.5,width:1440});
+ assert.equal(spec.interfaceLimits.length,0);assert(!renderStandalone(e).html.includes("PRIVATE_VALUE"));
+ const plan=await planReconstruction(e,{env:{RECON_MODEL_ENABLED:"1",RECON_MODEL_BASE_URL:"https://provider.invalid/v1",RECON_MODEL_NAME:"mock"},fetchImpl:()=>{throw Error("Provider must not be called")}});
+ assert.equal(plan.planning.mode,"deterministic");assert.equal(plan.planning.modelAttempted,false);
+ for(const bad of [{label:"Patient"},{label:"Range 4.5"},{label:"Salary"},{label:"<x>"},{step:0},{step:"0.5"},{step:.0001},{step:.7},{min:5},{max:1001},{width:0},{width:1441},{max:NaN}]){
+  const rejected=inferSpec({...e,nativeRange:{...e.nativeRange,...bad}});assert.equal(rejected.extensions.nativeRange,undefined);assert.equal(rejected.interfaceLimits.find(x=>x.id==="rangeControls").count,1);
+ }
+ for(const patch of [{title:"Account range"},{headings:["Project dashboard"]},{controls:["Submit"]},{description:"FAQ"},{description:"Convert kilometers to miles"},{interfaceLimits:{rangeControls:2}},{interfaceLimits:{rangeControls:1,remoteForms:1}}])
+  assert.equal(inferSpec({...e,...patch}).extensions.nativeRange,undefined);
+});
+
 test("setup check reports missing Chromium without exposing configured provider keys",async()=>{
  const {spawnSync}=await import("node:child_process");
  const {mkdtempSync,rmSync}=await import("node:fs");
@@ -402,7 +416,7 @@ test("single-case model benchmark calls only the selected synthetic fixture",asy
  try{
   const {stdout}=await run(process.execPath,[script,"--provider","--case=converter-guide"],{env,timeout:15000});
   const result=JSON.parse(stdout.trim().split(/\n/).at(-1));
-  assert.equal(result.fixtures,24);assert.equal(result.baselineCapabilitiesCorrect,24);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
+  assert.equal(result.fixtures,25);assert.equal(result.baselineCapabilitiesCorrect,25);assert.equal(result.providerFixtures,1);assert.equal(result.attempted,1);assert.equal(result.modelAssisted,1);assert.equal(requests.length,1);
   assert.match(requests[0].messages[1].content,/Unit converter/);
   await assert.rejects(run(process.execPath,[script,"--provider","--case=unknown"],{env,timeout:15000}));
   const baseline=await run(process.execPath,[script],{env,timeout:15000});
